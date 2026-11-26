@@ -28,6 +28,7 @@
         --floor-dark: #6e4520;
         --floor-light: #d9a860;
         --floor-grain: rgba(46, 26, 6, 0.22);
+        --board-shadow: rgba(74, 48, 16, 0.38);
         --corridor: #e7d7b8;
         --btn-bg: #fffaf0;
         --btn-ink: #4a3826;
@@ -56,6 +57,7 @@
           --floor-dark: #54391c;
           --floor-light: #a97c46;
           --floor-grain: rgba(20, 10, 2, 0.35);
+          --board-shadow: rgba(0, 0, 0, 0.55);
           --corridor: #2a2013;
           --btn-bg: #2e2417;
           --btn-ink: #ecdfc9;
@@ -331,6 +333,72 @@
       .lane.on-left .hamrow { flex-direction: row-reverse; justify-content: flex-start; }
       .lane.on-left .run { flex-direction: row-reverse; }
       .lane.on-left .badge { left: auto; right: 6px; }
+
+      /* ===== 両側モード専用：レーンは「板の上」（ハムハウスにしない） =====
+         壁・屋根・木枠・内装（クリームの内側・ドット柄・奥の板壁）をすべて
+         無くし、ページの地の上に木の板だけを敷いてモルを立たせる。
+         ・板の位置と高さは従来の床帯と完全に同一（レーン下端から上に
+           15px〜1pxの14px帯）にし、モルの足元・レーン高・移動アニメーション
+           の実測基準は従来と一切変えない。上枠（5px）が無くなる分は
+           padding-top を 4px→9px にして補い、盤面内の位置も維持する。
+         ・板は従来どおり「レーン背景レイヤー（本線）＋ .floor 要素（予備）」
+           の二重描き。脚と影だけは .floor の疑似要素で板の下へ描く
+           （レーンの下端より下にはみ出すが、レーン間には余白があるため
+           隣のレーンには重ならない）。
+         ・選択の手がかりは従来どおり塊の持ち上げ＋輪郭影（板の上に落ちる）。
+           枠線が無いので selected-lane／complete の border-color は
+           両側モードでは見た目に効かない（完成はバッジで示す） */
+      .board.dual-mode .lane {
+        border: none;
+        padding-top: 9px;
+        background-color: rgba(0, 0, 0, 0);
+        background-image:
+          repeating-linear-gradient(90deg, var(--floor-grain) 0, var(--floor-grain) 2px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0) 34px),
+          linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(100% - 15px), var(--floor-light) calc(100% - 15px), var(--floor-light) calc(100% - 10px), var(--floor) calc(100% - 10px), var(--floor) calc(100% - 4px), var(--floor-dark) calc(100% - 4px), var(--floor-dark) calc(100% - 1px), rgba(0, 0, 0, 0) calc(100% - 1px));
+        background-size: 100% 14px, 100% 100%;
+        background-position: 0 calc(100% - 1px), 0 0;
+        background-repeat: no-repeat, no-repeat;
+        box-shadow: none;
+      }
+      /* ヒント／予約のハイライトは枠線なしでも従来どおり全面の色づけで示す
+         （上の box-shadow:none が基本レーンの inset ハイライトを消すため、
+         状態クラス側を両側専用に引き直す） */
+      .board.dual-mode .lane.hint-from { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.14); }
+      .board.dual-mode .lane.hint-to { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.14); }
+      .board.dual-mode .lane.queued { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.20); }
+      .board.dual-mode .lane.queued-dest { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.20); }
+      /* 板（.floor 側の描き）：上面5pxは明るい木目、前面は濃い茶の厚み。
+         高さは背景レイヤー側の帯と揃えて14pxにする */
+      .board.dual-mode .floor {
+        height: 14px;
+        min-height: 14px;
+        background-image:
+          repeating-linear-gradient(90deg, var(--floor-grain) 0, var(--floor-grain) 2px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0) 34px),
+          linear-gradient(to bottom, var(--floor-light) 0, var(--floor-light) 5px, var(--floor) 5px, var(--floor) 11px, var(--floor-dark) 11px, var(--floor-dark) 14px);
+      }
+      /* 板の両端の下の小さな脚（支持ブロック） */
+      .board.dual-mode .floor::before {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 16px;
+        right: 16px;
+        height: 6px;
+        background-image: linear-gradient(to right, var(--floor-dark) 0, var(--floor-dark) 12px, rgba(0, 0, 0, 0) 12px, rgba(0, 0, 0, 0) calc(100% - 12px), var(--floor-dark) calc(100% - 12px), var(--floor-dark) 100%);
+        background-repeat: no-repeat;
+        z-index: 1;
+      }
+      /* 板の下に落ちる柔らかい影（脚の下端あたりに楕円でぼかす） */
+      .board.dual-mode .floor::after {
+        content: "";
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 1%;
+        right: 1%;
+        height: 10px;
+        background: radial-gradient(ellipse 50% 50% at 50% 50%, var(--board-shadow) 0, rgba(0, 0, 0, 0) 70%);
+        z-index: -1;
+      }
       /* 左レーンのハムは右（通路）を向く：横向き画像を左右反転して表示するだけ */
       .ham img.flip { transform: scaleX(-1); }
       .lane.selected-lane { border-color: var(--gold); }
@@ -868,34 +936,35 @@
          通路の移動は「まっすぐ・やや上から俯瞰」の画像を使う：手前（下）へ
          移動する時はまっすぐ前方（-front＝頭が下で顔が見える）、奥（上）へ
          移動する時はまっすぐ後方（-back＝背中とお尻）を使う（両モード共通）。
-         長毛ゴールデンの俯瞰素材はシートに無いため、長毛クリーム白の
-         切り抜きをピクセル再配色（毛だけをゴールデン系の階調へ。目・鼻・
-         耳の陰影は保持）して作ってある。長毛三毛（ham-cheek-*）は
-         全3方向の素材が揃い、正式な種類として割り当て対象になっている。
-         ※ 白ピンク耳・茶白腹・長毛ゴールデンの side 素材は切り抜き時点で
-         右向きだったため、ファイル自体を左右反転して全種「左向き」に統一済み。
-         静止表示の反転（左レーン用 .flip）と移動クローンの sideB は
-         「side 素材＝左向き」前提で組まれているので、新しい種類を足す時も
-         side 素材は必ず左向きで用意すること
-         背景のベージュは透過処理済みで、滑らかに表示する。
-         使う種類は登録済みの全10種から、問題ごとに DIFFS の types の数だけ
+         現在のシート（11種×3方向）では全種の side 素材が最初から左向きで
+         揃っている。静止表示の反転（左レーン用 .flip）と移動クローンの
+         sideB は「side 素材＝左向き」前提で組まれているので、新しい種類を
+         足す時も side 素材は必ず左向きで用意すること
+         背景は透過処理済みで、滑らかに表示する。
+         使う種類は登録済みの全11種から、問題ごとに DIFFS の types の数だけ
          ランダムに抽選する（generateCages の drawTypeLabels）。
          pal.b は紙吹雪の色に使う代表色。 */
       /* TYPES の並び順は登録順というだけで、種類割り当ては抽選で決まる。
-         レーン文字列の中では種類はこの添字の数字1文字（"0"〜"9"）で表す */
+         レーン文字列の中では種類は「添字＋48 の文字コード」の1文字で表す
+         （添字0〜9は数字 "0"〜"9"、添字10は ":"）。変換は typeCharOf／
+         typeIdxOf に一本化し、数値化（+ch 等）で添字に戻さないこと */
       var TYPES = [
-        { name: "ゴールデン", pal: { b: "#eda93c" } },
+        { name: "茶", pal: { b: "#eda93c" } },
         { name: "三毛", pal: { b: "#f7f3ec" } },
         { name: "クリームぶち", pal: { b: "#f3e5c3" } },
         { name: "長毛クリーム白", pal: { b: "#f0dfb2" } },
         { name: "バンデッド", pal: { b: "#c99e67" } },
         { name: "グレー", pal: { b: "#a7b0b8" } },
-        { name: "白ピンク耳", pal: { b: "#faf6ee" } },
-        { name: "茶白腹", pal: { b: "#96622f" } },
-        { name: "長毛ゴールデン", pal: { b: "#f0a832" } },
-        { name: "長毛三毛", pal: { b: "#d9903f" } }
+        { name: "白", pal: { b: "#faf6ee" } },
+        { name: "ロシアンスモーク茶", pal: { b: "#96622f" } },
+        { name: "長毛三毛", pal: { b: "#d9903f" } },
+        { name: "ロシアンスモーク白", pal: { b: "#efe9dd" } },
+        { name: "長毛シルバー", pal: { b: "#8f979e" } }
       ];
-      var HAM_FILES = ["golden", "cow", "cream", "longcream", "banded", "grey", "white", "brown", "longgolden", "cheek"];
+      var HAM_FILES = ["golden", "cow", "cream", "longcream", "banded", "grey", "white", "brown", "cheek", "point", "longsilver"];
+      /* 種類添字 ⇄ レーン文字列の1文字（上記コメント参照） */
+      function typeCharOf(idx) { return String.fromCharCode(48 + idx); }
+      function typeIdxOf(ch) { return ch.charCodeAt(0) - 48; }
       function hamImg(view, t) {
         return '<img src="assets/ham-' + HAM_FILES[t] + "-" + view + '.png" alt="" draggable="false">';
       }
@@ -1433,7 +1502,7 @@
           for (var z2 = 0; z2 < TYPES.length; z2++) counts.push(0);
           var mx = 0;
           for (var k2 = 0; k2 < s.length; k2++) {
-            var d = s.charCodeAt(k2) - 48;
+            var d = typeIdxOf(s[k2]);
             if (counts[d] === 0) spreadCount[d]++;
             counts[d]++;
             if (counts[d] > mx) mx = counts[d];
@@ -1536,7 +1605,7 @@
          初期状態に完成レーンがあるものは出さない。 */
       /* 使う種類の抽選：登録済みの全種類から n 種を重複なくランダムに選ぶ。
          問題を生成するたびに generateCages が呼び直すので、組み合わせは毎回変わりうる。
-         選ばれた種類の添字（数字ラベル）をそのままレーン文字列に使う */
+         選ばれた種類の添字を typeCharOf で1文字に変換してレーン文字列に使う */
       function drawTypeLabels(n) {
         var all = [];
         for (var i = 0; i < TYPES.length; i++) all.push(i);
@@ -1546,7 +1615,7 @@
       function dealStr(cfg, labels) {
         var pool = [];
         for (var g = 0; g < cfg.types; g++) {
-          for (var i = 0; i < cfg.cap; i++) pool.push(String(labels[g]));
+          for (var i = 0; i < cfg.cap; i++) pool.push(typeCharOf(labels[g]));
         }
         shuffleArr(pool);
         var cages = [];
@@ -1565,7 +1634,7 @@
       function scrambleStr(cfg, steps, labels) {
         var cap = cfg.cap;
         var cages = [];
-        for (var g = 0; g < cfg.types; g++) cages.push(String(labels[g]).repeat(cap));
+        for (var g = 0; g < cfg.types; g++) cages.push(typeCharOf(labels[g]).repeat(cap));
         for (var e = 0; e < cfg.empties; e++) cages.push("");
         shuffleArr(cages);
         var lastFrom = -1, lastTo = -1;
@@ -1714,7 +1783,7 @@
         /* 待機アニメ用の2層ラッパーで画像を包む（CSS の .idle-g／.idle-b 参照）。
            レイアウト寸法は従来どおり .ham と img が決め、ラッパーはその間を
            そのまま伝えるだけなので、レーン高・スロット幅には影響しない */
-        d.innerHTML = '<span class="idle-g"><span class="idle-b">' + hamImg("side", +typeChar) + "</span></span>";
+        d.innerHTML = '<span class="idle-g"><span class="idle-b">' + hamImg("side", typeIdxOf(typeChar)) + "</span></span>";
         /* 左レーンのハムは右（通路）を向く：読み込み済み画像の反転表示だけ。
            【向きの保証】静止表示の反転はこの1か所だけで決める。入力は
            そのレーンが左レーンかどうか（＝通路の向き）だけであり、種類・
@@ -2363,7 +2432,7 @@
           totalAll = settleStart + (n - 1) * TURN_STAGGER_MS + SETTLE_TAIL_MS;
           for (var k = 0; k < n; k++) {
             var p = plans[k];
-            var clone = buildClone(+moveType);
+            var clone = buildClone(typeIdxOf(moveType));
             /* クローン枠は静止表示の img 実測矩形（p.ir）で作る：全区間を通して
                静止表示と同一サイズになる。キーフレームの移動量は従来どおり
                .ham 枠同士の差（p.sr 基準）で組まれているが、img 枠は .ham 枠の
@@ -2375,7 +2444,7 @@
             clone.style.width = p.ir.width + "px";
             clone.style.height = p.ir.height + "px";
             // 通路レイヤー（俯瞰視点）だけは自然比率＋通路基準のサイズに直す
-            fitDiagLayers(clone, +moveType, p.ir.width, p.ir.height, corRect.width);
+            fitDiagLayers(clone, typeIdxOf(moveType), p.ir.width, p.ir.height, corRect.width);
             document.body.appendChild(clone);
             liveClones.push(clone);
             /* キーフレーム列（全クローン共通の絶対時刻で組む）：
