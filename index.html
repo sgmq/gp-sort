@@ -1,0 +1,2915 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>モルならべ</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f3ead9;
+        --panel: #fffaf0;
+        --ink: #4a3826;
+        --ink-soft: #8a7358;
+        --line: #d9c6a5;
+        --accent: #7a4a21;
+        --gold: #d9a441;
+        --gold-soft: rgba(217, 164, 65, 0.35);
+        --lane-bg: #fdf6e7;
+        --lane-edge: #c9b088;
+        --house: #a9743f;
+        --house-dark: #8a5a2b;
+        --house-wall: rgba(169, 116, 63, 0.13);
+        --house-seam: rgba(138, 90, 43, 0.20);
+        --house-dot: rgba(169, 116, 63, 0.07);
+        --floor: #8a5a2b;
+        --floor-dark: #6e4520;
+        --floor-light: #d9a860;
+        --floor-grain: rgba(46, 26, 6, 0.22);
+        --corridor: #e7d7b8;
+        --btn-bg: #fffaf0;
+        --btn-ink: #4a3826;
+        --primary-bg: #7a4a21;
+        --primary-ink: #fff7ea;
+        --hint-to: #3d9e63;
+        --danger: #b03a2e;
+        --shadow: 0 2px 8px rgba(90, 60, 20, 0.18);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #221a12;
+          --panel: #2e2417;
+          --ink: #ecdfc9;
+          --ink-soft: #b39d78;
+          --line: #57452c;
+          --accent: #d9b380;
+          --lane-bg: #332917;
+          --lane-edge: #5d4a2e;
+          --house: #9a6b38;
+          --house-dark: #77512a;
+          --house-wall: rgba(200, 150, 90, 0.12);
+          --house-seam: rgba(210, 160, 100, 0.16);
+          --house-dot: rgba(210, 160, 100, 0.06);
+          --floor: #7d5a30;
+          --floor-dark: #54391c;
+          --floor-light: #a97c46;
+          --floor-grain: rgba(20, 10, 2, 0.35);
+          --corridor: #2a2013;
+          --btn-bg: #2e2417;
+          --btn-ink: #ecdfc9;
+          --primary-bg: #d9b380;
+          --primary-ink: #2a1f10;
+          --shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        overscroll-behavior: none;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: none;
+        cursor: pointer;
+        min-height: 2.25rem;
+      }
+
+      .wrap {
+        height: 100dvh;
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      /* ===== ヘッダー（控えめなロゴ1行＋難易度） ===== */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex: none;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--accent);
+        min-width: 0;
+      }
+      .logo-icon { width: 30px; height: 26px; flex: none; }
+      .logo-icon svg, .logo-icon img { width: 100%; height: 100%; display: block; object-fit: contain; }
+      .logo-name { font-size: 17px; font-weight: 800; line-height: 1.1; letter-spacing: 0.04em; white-space: nowrap; }
+      .logo-sub { font-size: 8.5px; font-weight: 700; letter-spacing: 0.32em; opacity: 0.75; }
+      .difficulty { display: flex; gap: 4px; flex: none; }
+      .difficulty button {
+        padding: 4px 10px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--btn-bg);
+        color: var(--ink-soft);
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+      .difficulty button[aria-pressed="true"] {
+        background: var(--primary-bg);
+        border-color: var(--primary-bg);
+        color: var(--primary-ink);
+      }
+      /* 狭い画面ではロゴと難易度ボタンを詰めて「モルならべ」が読めるようにする */
+      @media (max-width: 480px) {
+        .header { gap: 6px; }
+        .logo { gap: 5px; }
+        .logo-icon { width: 24px; height: 21px; }
+        .logo-name { font-size: 14px; }
+        .logo-sub { font-size: 7.5px; letter-spacing: 0.18em; }
+        .difficulty { gap: 3px; }
+        .difficulty button { padding: 3px 7px; font-size: 11.5px; }
+      }
+
+      /* ===== 手数・時間の細い1行 ===== */
+      .stats-line {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--ink-soft);
+        padding: 0 2px;
+      }
+      .stats-line .sv { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+      .stats-line .sep { opacity: 0.5; }
+      .stats-btn {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--accent);
+        padding: 4px 8px;
+        border-radius: 8px;
+      }
+      /* 鳴き声トグルはアイコンだけの小さなボタンにする */
+      .sound-btn { position: relative; padding: 4px 6px; line-height: 1; }
+      /* オフ時はスピーカーの上に 🚫 を重ねて一目で分かるようにする
+         （絶対配置なのでボタンのサイズ・配置は変わらない） */
+      .sound-btn .snd-ban {
+        display: none;
+        position: absolute;
+        inset: 0;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        pointer-events: none;
+      }
+      .sound-btn.off .snd-ban { display: flex; }
+      /* ===== モード切替（ロング／両側）セグメント ===== */
+      .mode-switch {
+        margin-left: auto;
+        display: flex;
+        gap: 2px;
+        padding: 2px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--btn-bg);
+        flex: none;
+      }
+      .mode-switch button {
+        min-height: 1.7rem;
+        padding: 2px 11px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--ink-soft);
+      }
+      .mode-switch button[aria-pressed="true"] {
+        background: var(--primary-bg);
+        color: var(--primary-ink);
+      }
+
+      /* ===== 盤面：左端に通路、全レーンが右へ延びる片側配置 ===== */
+      .board {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        gap: 6px;
+        /* ハムハウス（レーン）の固定寸法。中身のハムの種類・画像の縦横比では
+           決めず、レーン幅（＝スロット幅）と難易度（容量・レーン数）だけから
+           決まる固定値にする。
+           ・スロット幅：盤面幅（最大640px、左右padding・通路・隙間を除く）を容量で割ったもの
+           ・ハム表示高：スロット幅×0.54（横向き画像の最大縦横比0.526より少し大きく、
+             どの絵柄も幅基準で収まる）＋短い画面向けの上限
+           ・レーン高：ハム表示高＋26px（上枠5＋下枠3＋上padding4＋床margin2＋床12） */
+        --slot-w: calc((min(100vw, 640px) - 54px) / var(--cap, 8));
+        --ham-h: min(calc(var(--slot-w) * 0.54), calc((100dvh - 200px) / var(--lane-count, 5)));
+        --lane-h: calc(var(--ham-h) + 26px);
+      }
+      /* 両側モード：通路が中央で、左右の各サイド幅は（盤面幅−通路28−隙間12）÷2。
+         スロット幅はそのサイド幅を容量で割ったものに切り替える。
+         --lane-count は両側では「左右のうち多い方のレーン数」が入る（高さ計算用） */
+      .board.dual-mode {
+        --slot-w: calc((min(100vw, 640px) - 60px) / 2 / var(--cap, 5));
+        /* モルを大きく見せる（両側のみ）：表示幅・表示高はスロット幅の1.42倍に
+           広げ、その代わり中心間隔（ピッチ）は0.89倍に詰めて隣同士を重ねる。
+           満杯時の見た目の総幅＝(cap−1)×ピッチ＋表示幅＝4.98スロット分（cap5）／
+           5.87スロット分（cap6）でレーン幅（capスロット分）の中に収まる。
+           画像は枠（ピッチ幅）の中央に置くので、重なりは左右均等に付く：
+           手前のモルの体の後ろ側に、奥のモルの頭が被る形になり、
+           全員の顔は隠れない（重ね順は makeHam の z-index で奥ほど上） */
+        --ham-w: calc(var(--slot-w) * 1.42);
+        --ham-pitch: calc(var(--slot-w) * 0.89);
+        --ham-h: min(calc(var(--slot-w) * 0.77), calc((100dvh - 200px) / var(--lane-count, 5)));
+      }
+      /* 両側モードのモル枠はピッチ幅にし、画像だけを表示幅まで広げる
+         （枠の位置＝中心間隔はピッチで決まるので、移動アニメーションの
+         実測スライド量もそのまま新しい間隔に追随する） */
+      .board.dual-mode .ham { width: var(--ham-pitch); }
+      .board.dual-mode .ham img {
+        width: var(--ham-w);
+        max-width: none;
+        flex: none;
+      }
+      .board.dual-mode .run .ham { flex: none; width: var(--ham-pitch); }
+      /* ロングモードでは左サイド置き場を使わない */
+      .board:not(.dual-mode) .side-left { display: none; }
+      .corridor {
+        flex: none;
+        width: 28px;
+        border-radius: 10px;
+        background-color: var(--corridor);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='52' viewBox='0 0 26 52'%3E%3Cg fill='%237a4a21' fill-opacity='0.14'%3E%3Cellipse cx='13' cy='40' rx='4.6' ry='5.6'/%3E%3Ccircle cx='6.5' cy='31' r='2.2'/%3E%3Ccircle cx='11' cy='28.4' r='2.2'/%3E%3Ccircle cx='15.6' cy='28.4' r='2.2'/%3E%3Ccircle cx='19.8' cy='31' r='2.2'/%3E%3Cellipse cx='13' cy='14' rx='4.6' ry='5.6'/%3E%3Ccircle cx='6.5' cy='5' r='2.2'/%3E%3Ccircle cx='11' cy='2.4' r='2.2'/%3E%3Ccircle cx='15.6' cy='2.4' r='2.2'/%3E%3Ccircle cx='19.8' cy='5' r='2.2'/%3E%3C/g%3E%3C/svg%3E");
+        background-repeat: repeat-y;
+        background-position: center top;
+      }
+      .lanes {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-evenly;
+        gap: 6px;
+      }
+
+      /* ===== ハムハウス（レーン）：通路側＝左端が入口（開口部）で動かせる端 ===== */
+      .lane {
+        position: relative;
+        flex: none;
+        flex-shrink: 0;
+        /* 高さは固定値で統一する：空レーン・長毛種のいるレーン・通常種だけの
+           レーンで一切変わらない（同一難易度内は全レーン同寸） */
+        height: var(--lane-h, 52px);
+        min-height: var(--lane-h, 52px);
+        max-height: var(--lane-h, 52px);
+        display: flex;
+        flex-direction: column;
+        padding: 4px 5px 0;
+        /* 床はレーン自身の背景レイヤーとしても描く（下端12pxの木板帯）。
+           iOS の WebView ではボタン内の子要素（.floor）が潰れて消えることがあるため、
+           背景レイヤーを本線にし、.floor 要素はその上に同色で重なる予備とする。
+           ハムスターの足元＝帯の上面に接する配置は padding-bottom:0 と
+           .floor の margin で保たれる */
+        background-color: var(--lane-bg);
+        /* 背景レイヤーは上から：床の木目／床板／外側の端（右端）の板壁の色味／
+           板壁の横の継ぎ目／内側のごく薄いドット質感。
+           板壁レイヤーは右端54px幅だけに敷き、すべてハムの後ろ側に薄く見えるだけで
+           顔や体を隠すことはない（ハムがいない上部や隙間から見える程度） */
+        background-image:
+          repeating-linear-gradient(90deg, var(--floor-grain) 0, var(--floor-grain) 2px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0) 34px),
+          linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(100% - 12px), var(--floor-light) calc(100% - 12px), var(--floor-light) calc(100% - 10px), var(--floor) calc(100% - 10px), var(--floor) calc(100% - 3px), var(--floor-dark) calc(100% - 3px), var(--floor-dark) 100%),
+          linear-gradient(to left, var(--house-wall), rgba(0, 0, 0, 0)),
+          repeating-linear-gradient(to bottom, var(--house-seam) 0, var(--house-seam) 1.5px, rgba(0, 0, 0, 0) 1.5px, rgba(0, 0, 0, 0) 13px),
+          radial-gradient(circle at 3px 3px, var(--house-dot) 1.2px, rgba(0, 0, 0, 0) 1.9px);
+        background-size: 100% 12px, 100% 100%, 54px calc(100% - 12px), 54px calc(100% - 12px), 16px 16px;
+        background-position: 0 100%, 0 0, 100% 0, 100% 0, 0 0;
+        background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+        /* ハムハウスの木枠：あたたかい木の色で、上辺は少し太くして木の梁らしくする。
+           入口側（左辺）は枠線を完全に無くして開口部にし、そこから出入りすると
+           一目で分かるようにする。上辺の梁は通路側の端まで伸ばす（屋根の軒のイメージ） */
+        border-top: 5px solid var(--house);
+        border-right: 3px solid var(--house);
+        border-bottom: 3px solid var(--house-dark);
+        border-left: none;
+        /* 角丸は使わず真四角にする */
+        border-radius: 0;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        text-align: left;
+        width: 100%;
+      }
+      /* 両側モードの左レーン：鏡像。入口（通路側）は右辺で開口部にし、
+         木枠と板壁は左辺（奥の端）に寄せる。背景レイヤーは右レーンと
+         同じ構成のまま、板壁2層の向きと位置だけを左右反転させる */
+      .lane.on-left {
+        border-left: 3px solid var(--house);
+        border-right: none;
+        background-image:
+          repeating-linear-gradient(90deg, var(--floor-grain) 0, var(--floor-grain) 2px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0) 34px),
+          linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(100% - 12px), var(--floor-light) calc(100% - 12px), var(--floor-light) calc(100% - 10px), var(--floor) calc(100% - 10px), var(--floor) calc(100% - 3px), var(--floor-dark) calc(100% - 3px), var(--floor-dark) 100%),
+          linear-gradient(to right, var(--house-wall), rgba(0, 0, 0, 0)),
+          repeating-linear-gradient(to bottom, var(--house-seam) 0, var(--house-seam) 1.5px, rgba(0, 0, 0, 0) 1.5px, rgba(0, 0, 0, 0) 13px),
+          radial-gradient(circle at 3px 3px, var(--house-dot) 1.2px, rgba(0, 0, 0, 0) 1.9px);
+        background-position: 0 100%, 0 0, 0 0, 0 0, 0 0;
+      }
+      /* 左レーンの並びは「通路側（右端）を main-start にする」ことで構造的に決める。
+         以前は justify-content:flex-end と先頭子要素の margin-left:auto で
+         右寄せしていたが、どちらも「余白を main-end 側へ配分する」仕組みに
+         依存しており、実機（iPhone WebView）ではその配分が働かず左詰めに
+         落ちた（満杯レーンでは余白ゼロで見えないため、減った時だけ露見した）。
+         row-reverse では main-start 自体が右端になるため、余白配分に一切
+         頼らず、先頭（通路側）から左へ並び、空きは奥側（左端）にだけできる。
+         DOM順は右レーンと同じ「通路側が先頭」に統一し（render 参照）、
+         行の反転で鏡像の見た目を復元する。塊（.run）の中も同じく反転させ、
+         通路側のハムが塊の右端（通路際）に来るようにする */
+      .lane.on-left .hamrow { flex-direction: row-reverse; justify-content: flex-start; }
+      .lane.on-left .run { flex-direction: row-reverse; }
+      .lane.on-left .badge { left: auto; right: 6px; }
+      /* 左レーンのハムは右（通路）を向く：横向き画像を左右反転して表示するだけ */
+      .ham img.flip { transform: scaleX(-1); }
+      .lane.selected-lane { border-color: var(--gold); }
+      /* ヒントは枠線で囲わず、レーン背景の柔らかいハイライトだけで示す */
+      .lane.hint-from { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+      .lane.hint-to { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+      /* 移動中の予約選択：盤面を再描画せず、該当レーン要素にクラスだけ付けて示す控えめな手がかり（枠線・四角は使わない） */
+      .lane.queued { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+      .lane.queued-dest { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+      .lane.shake { animation: shake 0.32s ease; }
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-4px); }
+        50% { transform: translateX(4px); }
+        75% { transform: translateX(-3px); }
+      }
+      .hamrow {
+        display: flex;
+        align-items: flex-end;
+        flex: none;
+        /* 行の幅はレーンの内容幅いっぱいに固定する（ストレッチ任せにしない）。
+           左レーンの右端アンカーはこの行の右端を基準にするため、幅が
+           コンテンツ次第で縮むと基準自体がずれてしまう */
+        width: 100%;
+        /* ハムの表示エリアも固定高。中身では伸縮しない */
+        height: var(--ham-h, 26px);
+        min-height: var(--ham-h, 26px);
+        max-height: var(--ham-h, 26px);
+        /* 背景の板壁レイヤーより前面に置き、ハムが壁の質感に隠れないようにする */
+        position: relative;
+        z-index: 1;
+      }
+      /* ハムスターは容量基準の固定スロット幅＋固定高の枠を持つ。残りは空きマスとして空白で見せる。
+         画像は枠の中に比率維持で収め（object-fit: contain）、足元＝枠の下端＝床のラインに揃える。
+         絵柄ごとの縦横比の違いは枠内の余白で吸収し、レーンの高さには影響させない */
+      .ham {
+        flex: none;
+        width: calc(100% / var(--cap, 8));
+        min-width: 0;
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        /* 両側モードの重ね順（makeHam が付ける z-index）を効かせるため */
+        position: relative;
+      }
+      .ham img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: center bottom;
+      }
+      .ham.ghost { visibility: hidden; }
+      .ham.arrived-hidden { visibility: hidden; }
+      /* ===== 待機アニメーション用の内側ラッパー（①呼吸＋②仕草） =====
+         待機アニメは .ham 自身には一切当てない。.ham には選択時のジタバタ
+         （CSSアニメ）と移動時の押し込み／詰め（WAAPI transform）が乗るため、
+         内側の2層ラッパーにだけ変形を当てることで干渉を構造的に避ける。
+         ・外層 .idle-g：②仕草と①の瞬き震え（WAAPI、transform-origin は体の下寄り）
+         ・内層 .idle-b：①呼吸（CSSアニメ、transform-origin は足元）
+         画像の左右反転（.flip）は img 自身の transform なので、どちらの
+         ラッパーとも競合しない */
+      .idle-g, .idle-b {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        flex: none;
+      }
+      .idle-g { transform-origin: 50% 88%; }
+      .idle-b { transform-origin: 50% 100%; }
+      /* 呼吸はロングハンドだけで指定する（ショートハンド＋CSS変数は
+         iOS Safari でアニメーションごと無効になるため使わない。
+         duration／delay は個体ごとの位相を JS がインラインで入れる）。
+         prefers-reduced-motion では止めない（デモで実機確認済みの方針） */
+      .idle-b.on {
+        animation-name: idleBreathe;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+        animation-direction: alternate;
+      }
+      @keyframes idleBreathe {
+        from { transform: scaleY(1); }
+        to { transform: scaleY(1.03); }
+      }
+      /* 動かせる塊（通路側＝左端の連続同模様）。
+         囲う四角い枠は描かない（枠線がハムの体に重なって見えにくくなるため）。
+         ハムの向き自体が通路方向を示すため、先頭の矢印マーカーも付けない */
+      .run {
+        display: flex;
+        flex: none;
+        height: 100%;
+        align-items: flex-end;
+        transition: transform 0.12s ease;
+      }
+      .run .ham { flex: 1 1 0; width: auto; }
+      /* 選択中：塊を大きく持ち上げ（-13px）、ハムの輪郭に沿った影を落として
+         「持ち上げられている」ことが一目で分かるようにする。
+         影は drop-shadow（輪郭追従）で、四角い影にはしない */
+      .lane.selected-lane .run {
+        transform: translateY(-13px);
+        filter: drop-shadow(0 9px 4px rgba(90, 60, 20, 0.4));
+      }
+      /* 選択中だけ、塊のハムスターが掴まれて暴れるようにジタバタする。
+         transform のみで動かすのでレイアウト・タップ判定には影響しない。
+         移動アニメーション中のクローン（.anim-ham）には適用されない */
+      .lane.selected-lane .run .ham { animation: jitaba 0.2s linear infinite; }
+      /* 1匹ごとに位相をずらしてバラバラに暴れるようにする */
+      .lane.selected-lane .run .ham:nth-child(2) { animation-delay: -0.04s; }
+      .lane.selected-lane .run .ham:nth-child(3) { animation-delay: -0.09s; }
+      .lane.selected-lane .run .ham:nth-child(4) { animation-delay: -0.13s; }
+      .lane.selected-lane .run .ham:nth-child(5) { animation-delay: -0.06s; }
+      .lane.selected-lane .run .ham:nth-child(6) { animation-delay: -0.16s; }
+      .lane.selected-lane .run .ham:nth-child(7) { animation-delay: -0.02s; }
+      .lane.selected-lane .run .ham:nth-child(8) { animation-delay: -0.11s; }
+      .lane.selected-lane .run .ham:nth-child(9) { animation-delay: -0.18s; }
+      .lane.selected-lane .run .ham:nth-child(10) { animation-delay: -0.07s; }
+      @keyframes jitaba {
+        0% { transform: translate(0, 0) rotate(0deg); }
+        25% { transform: translate(1px, -2px) rotate(3deg); }
+        50% { transform: translate(-1px, 0) rotate(-2deg); }
+        75% { transform: translate(-2px, -1px) rotate(-3deg); }
+        100% { transform: translate(0, 0) rotate(0deg); }
+      }
+      /* 床（木の板）：レーン最下部・ハムスターの足元に接する帯。
+         上面ハイライト2px＋木目＋本体＋下端の影で「板」と一目で分かるようにする。
+         レーン背景レイヤーにも同じ帯を描いてあるので、この要素が
+         WebView 側で潰れても床は消えない */
+      .floor {
+        flex: none;
+        flex-shrink: 0;
+        display: block;
+        height: 12px;
+        min-height: 12px;
+        margin: 2px -5px 0;
+        background-color: var(--floor-dark);
+        background-image:
+          repeating-linear-gradient(90deg, var(--floor-grain) 0, var(--floor-grain) 2px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0) 34px),
+          linear-gradient(to bottom, var(--floor-light) 0, var(--floor-light) 2px, var(--floor) 2px, var(--floor) 9px, var(--floor-dark) 9px, var(--floor-dark) 12px);
+        /* ハウス全体に角丸を使わないので床板も真四角 */
+        border-radius: 0;
+        position: relative;
+        z-index: 2;
+      }
+      .badge {
+        position: absolute;
+        top: -8px;
+        left: 6px;
+        display: none;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        font-weight: 800;
+        color: var(--primary-ink);
+        background: var(--accent);
+        border-radius: 999px;
+        padding: 2px 7px 2px 5px;
+        z-index: 2;
+      }
+      .badge svg { width: 10px; height: 10px; display: block; }
+      .lane.complete .badge { display: inline-flex; }
+      .lane.complete { border-color: var(--accent); }
+
+      /* ===== 操作ボタン ===== */
+      .controls {
+        flex: none;
+        display: flex;
+        gap: 6px;
+      }
+      .controls button {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 8px 1px;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        font-size: 12.5px;
+        font-weight: 700;
+        box-shadow: var(--shadow);
+        /* 「リスタート」「新しい問題」が途中で改行しないよう全ボタン1行固定 */
+        white-space: nowrap;
+      }
+      .controls button:disabled { opacity: 0.4; box-shadow: none; }
+      .controls button.primary {
+        background: var(--primary-bg);
+        border-color: var(--primary-bg);
+        color: var(--primary-ink);
+      }
+      .c-icon { margin-right: 2px; font-size: 11.5px; }
+
+      /* ===== オーバーレイ（クリア／リセット確認） ===== */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(30, 20, 8, 0.45);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 40;
+      }
+      .overlay.show { display: flex; }
+      .clear-card {
+        background: var(--panel);
+        border-radius: 18px;
+        padding: 22px 20px 18px;
+        max-width: 320px;
+        width: 100%;
+        text-align: center;
+        box-shadow: var(--shadow);
+      }
+      .clear-card .big { font-size: 34px; line-height: 1; }
+      .clear-card h2 { margin: 8px 0 2px; font-size: 20px; }
+      .clear-card .sub { margin: 0 0 14px; font-size: 12.5px; color: var(--ink-soft); }
+      .clear-stats { display: flex; gap: 8px; margin-bottom: 16px; }
+      .clear-stats .stat {
+        flex: 1 1 0;
+        background: var(--lane-bg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 7px 2px;
+      }
+      .clear-stats .label { display: block; font-size: 10.5px; color: var(--ink-soft); }
+      .clear-stats .value { display: block; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .next-btn {
+        width: 100%;
+        padding: 10px;
+        border-radius: 12px;
+        background: var(--primary-bg);
+        color: var(--primary-ink);
+        font-weight: 800;
+        font-size: 14.5px;
+      }
+      .confirm-btns { display: flex; gap: 8px; }
+      .confirm-btns button {
+        flex: 1 1 0;
+        padding: 9px;
+        border-radius: 12px;
+        border: 1.5px solid var(--line);
+        background: var(--btn-bg);
+        font-weight: 700;
+      }
+      .confirm-btns button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+      /* ===== Stats画面 ===== */
+      .stats-view {
+        position: fixed;
+        inset: 0;
+        background: var(--bg);
+        z-index: 30;
+        display: none;
+        overflow-y: auto;
+        padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+      }
+      .stats-view.show { display: block; }
+      .stats-inner { max-width: 520px; margin: 0 auto; }
+      .stats-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .back-btn {
+        padding: 6px 12px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--btn-bg);
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .stats-top h2 { margin: 0; font-size: 17px; }
+      .summary-card, .level-card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+      .summary-card h3, .level-card h3 { margin: 0 0 8px; font-size: 14.5px; }
+      .kv {
+        display: flex;
+        justify-content: space-between;
+        padding: 3.5px 0;
+        font-size: 13px;
+        border-bottom: 1px dashed var(--line);
+      }
+      .kv:last-child { border-bottom: none; }
+      .kv .k { color: var(--ink-soft); }
+      .kv .v { font-weight: 800; font-variant-numeric: tabular-nums; }
+      .reset-btn {
+        width: 100%;
+        padding: 10px;
+        border-radius: 12px;
+        border: 1.5px solid var(--danger);
+        color: var(--danger);
+        font-weight: 700;
+        background: transparent;
+      }
+      .gallery-btn {
+        width: 100%;
+        padding: 10px;
+        border-radius: 12px;
+        border: 1.5px solid var(--line);
+        color: var(--accent);
+        font-weight: 700;
+        background: var(--btn-bg);
+        margin-bottom: 10px;
+      }
+
+      /* ===== モル一覧画面（Stats の上に重ねる。縦スクロールはこの画面だけ） ===== */
+      .gallery-view {
+        position: fixed;
+        inset: 0;
+        background: var(--bg);
+        z-index: 31;
+        display: none;
+        overflow-y: auto;
+        padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+      }
+      .gallery-view.show { display: block; }
+      .gallery-grid {
+        display: grid;
+        grid-template-columns: minmax(52px, 80px) 1fr 1fr 1fr;
+        gap: 6px;
+        align-items: stretch;
+      }
+      .g-head {
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--ink-soft);
+        text-align: center;
+        padding: 2px 0 4px;
+      }
+      .g-head.g-name { text-align: left; }
+      .g-name {
+        display: flex;
+        align-items: center;
+        font-size: 12.5px;
+        font-weight: 700;
+        line-height: 1.35;
+        padding: 4px 2px;
+      }
+      .g-img {
+        background: var(--lane-bg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        min-height: 88px;
+        padding: 6px 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .g-img img {
+        display: block;
+        max-width: 100%;
+        max-height: 80px;
+        width: auto;
+        height: auto;
+      }
+
+      /* ===== トースト・紙吹雪・移動アニメ ===== */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(18px + env(safe-area-inset-bottom));
+        transform: translateX(-50%) translateY(16px);
+        background: rgba(43, 32, 18, 0.92);
+        color: #fdf6e7;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 9px 16px;
+        border-radius: 999px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        z-index: 60;
+        max-width: 92vw;
+        text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      #confetti {
+        position: fixed;
+        inset: 0;
+        display: none;
+        pointer-events: none;
+        z-index: 50;
+      }
+      .anim-ham {
+        position: fixed;
+        z-index: 45;
+        pointer-events: none;
+      }
+      /* 移動クローンは3方向の画像を重ねて持ち、向きは表示切替だけで変える。
+         innerHTML で img を作り直して差し替えると、その方向の画像が
+         未デコードの間クローンが真っ白に消えて見えるため */
+      .anim-ham img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: center bottom;
+        display: none;
+      }
+      .anim-ham img.on { display: block; }
+      /* 奥向きは side 画像の左右反転（表示だけの切替で、画像の差し替えはしない） */
+      .anim-ham img.av-sideB { transform: scaleX(-1); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap" id="gameView">
+      <div class="header">
+        <div class="logo" aria-hidden="true">
+          <span class="logo-icon" id="logoIcon"></span>
+          <span>
+            <div class="logo-name" id="logoName">モルならべ</div>
+            <div class="logo-sub" id="logoSub">MORU NARABE</div>
+          </span>
+        </div>
+        <div class="difficulty" role="group" aria-label="難易度">
+          <button type="button" data-diff="easy" aria-pressed="true">かんたん</button>
+          <button type="button" data-diff="normal" aria-pressed="false">ふつう</button>
+          <button type="button" data-diff="hard" aria-pressed="false">むずかしい</button>
+        </div>
+      </div>
+
+      <div class="stats-line">
+        <span>手数<span class="sv" id="moves">0</span></span><span class="sep">｜</span><span>時間<span class="sv" id="time">0:00</span></span>
+        <div class="mode-switch" role="group" aria-label="モード切替">
+          <button type="button" data-mode="long" aria-pressed="true">ロング</button>
+          <button type="button" data-mode="dual" aria-pressed="false">両側</button>
+        </div>
+        <button type="button" class="stats-btn" id="statsBtn">📊 Stats</button>
+        <button type="button" class="stats-btn sound-btn" id="soundBtn" aria-pressed="true" aria-label="鳴き声のオン・オフ" title="鳴き声のオン・オフ"><span class="snd-ic" aria-hidden="true">🔊</span><span class="snd-ban" aria-hidden="true">🚫</span></button>
+      </div>
+
+      <div class="board" id="board">
+        <div class="lanes side-left" id="lanesL"></div>
+        <div class="corridor" aria-hidden="true"></div>
+        <div class="lanes side-right" id="lanesR"></div>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="undoBtn"><span class="c-icon">↩</span>戻る</button>
+        <button type="button" id="hintBtn"><span class="c-icon">💡</span>ヒント</button>
+        <button type="button" id="restartBtn"><span class="c-icon">⟳</span>リスタート</button>
+        <button type="button" id="newBtn" class="primary"><span class="c-icon">✦</span>新しい問題</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="clear-card">
+        <div class="big">🎉</div>
+        <h2>クリア！</h2>
+        <p class="sub">モルモットがきれいに並びました</p>
+        <div class="clear-stats">
+          <div class="stat"><span class="label">難易度</span><span class="value" id="clearDiff">かんたん</span></div>
+          <div class="stat"><span class="label">手数</span><span class="value" id="clearMoves">0</span></div>
+          <div class="stat"><span class="label">時間</span><span class="value" id="clearTime">0:00</span></div>
+        </div>
+        <button type="button" class="next-btn" id="nextBtn">次の問題</button>
+      </div>
+    </div>
+
+    <div class="stats-view" id="statsView">
+      <div class="stats-inner">
+        <div class="stats-top">
+          <button type="button" class="back-btn" id="statsBackBtn">← もどる</button>
+          <h2 id="statsTitle">📊 Stats</h2>
+        </div>
+        <div class="summary-card">
+          <h3>合計</h3>
+          <div class="kv"><span class="k">総プレイ回数</span><span class="v" id="sumPlays">0回</span></div>
+          <div class="kv"><span class="k">総クリア回数</span><span class="v" id="sumClears">0回</span></div>
+          <div class="kv"><span class="k">総ヒント使用回数</span><span class="v" id="sumHints">0回</span></div>
+        </div>
+        <div id="levelCards"></div>
+        <button type="button" class="gallery-btn" id="galleryBtn">🐹 モル一覧を見る（全種×3方向）</button>
+        <button type="button" class="reset-btn" id="statsResetBtn">記録をリセット</button>
+      </div>
+    </div>
+
+    <div class="gallery-view" id="galleryView">
+      <div class="stats-inner">
+        <div class="stats-top">
+          <button type="button" class="back-btn" id="galleryBackBtn">← もどる</button>
+          <h2>🐹 モル一覧</h2>
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="resetOverlay">
+      <div class="clear-card">
+        <h2>記録をリセットしますか？</h2>
+        <p class="sub" id="resetSub">全レベルのプレイ・クリア記録が消えます。この操作は取り消せません。</p>
+        <div class="confirm-btns">
+          <button type="button" id="resetCancelBtn">キャンセル</button>
+          <button type="button" class="danger" id="resetConfirmBtn">リセットする</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <canvas id="confetti"></canvas>
+
+    <script>
+      "use strict";
+      /* 二重タップズーム無効化（本棚ソートと同じ方式） */
+      document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener("gesturechange", function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener("gestureend", function (e) { e.preventDefault(); }, { passive: false });
+      var lastTouchEnd = 0;
+      document.addEventListener("touchend", function (e) {
+        var now = Date.now();
+        if (now - lastTouchEnd <= 350) {
+          e.preventDefault();
+          var t = e.target;
+          var btn = (t && t.closest) ? t.closest("button") : null;
+          if (btn && !btn.disabled) btn.click();
+        }
+        lastTouchEnd = now;
+      }, { passive: false });
+    </script>
+    <script>
+      "use strict";
+
+      /* ===== ハムスターのスプライト（確定デザインシートからの切り抜き画像） =====
+         ケージ内＝横向き（通路＝左を向くよう反転済み）。
+         通路の移動は「まっすぐ・やや上から俯瞰」の画像を使う：手前（下）へ
+         移動する時はまっすぐ前方（-front＝頭が下で顔が見える）、奥（上）へ
+         移動する時はまっすぐ後方（-back＝背中とお尻）を使う（両モード共通）。
+         長毛ゴールデンの俯瞰素材はシートに無いため、長毛クリーム白の
+         切り抜きをピクセル再配色（毛だけをゴールデン系の階調へ。目・鼻・
+         耳の陰影は保持）して作ってある。長毛三毛（ham-cheek-*）は
+         全3方向の素材が揃い、正式な種類として割り当て対象になっている。
+         ※ 白ピンク耳・茶白腹・長毛ゴールデンの side 素材は切り抜き時点で
+         右向きだったため、ファイル自体を左右反転して全種「左向き」に統一済み。
+         静止表示の反転（左レーン用 .flip）と移動クローンの sideB は
+         「side 素材＝左向き」前提で組まれているので、新しい種類を足す時も
+         side 素材は必ず左向きで用意すること
+         背景のベージュは透過処理済みで、滑らかに表示する。
+         使う種類は登録済みの全10種から、問題ごとに DIFFS の types の数だけ
+         ランダムに抽選する（generateCages の drawTypeLabels）。
+         pal.b は紙吹雪の色に使う代表色。 */
+      /* TYPES の並び順は登録順というだけで、種類割り当ては抽選で決まる。
+         レーン文字列の中では種類はこの添字の数字1文字（"0"〜"9"）で表す */
+      var TYPES = [
+        { name: "ゴールデン", pal: { b: "#eda93c" } },
+        { name: "三毛", pal: { b: "#f7f3ec" } },
+        { name: "クリームぶち", pal: { b: "#f3e5c3" } },
+        { name: "長毛クリーム白", pal: { b: "#f0dfb2" } },
+        { name: "バンデッド", pal: { b: "#c99e67" } },
+        { name: "グレー", pal: { b: "#a7b0b8" } },
+        { name: "白ピンク耳", pal: { b: "#faf6ee" } },
+        { name: "茶白腹", pal: { b: "#96622f" } },
+        { name: "長毛ゴールデン", pal: { b: "#f0a832" } },
+        { name: "長毛三毛", pal: { b: "#d9903f" } }
+      ];
+      var HAM_FILES = ["golden", "cow", "cream", "longcream", "banded", "grey", "white", "brown", "longgolden", "cheek"];
+      function hamImg(view, t) {
+        return '<img src="assets/ham-' + HAM_FILES[t] + "-" + view + '.png" alt="" draggable="false">';
+      }
+      document.getElementById("logoIcon").innerHTML = hamImg("side", 0);
+
+      /* ===== 全種×3方向（side／front／back）の画像を先読みしてデコードまで済ませておく =====
+         通路での向き切替は、このデコード済み画像の表示切替だけで行う。
+         読み込みが終わっていない画像へ切り替えると、その間ハムが消える */
+      var HAM_PRELOAD = {};
+      (function preloadHamImages() {
+        HAM_FILES.forEach(function (f, t) {
+          ["side", "front", "back"].forEach(function (v) {
+            var img = new Image();
+            img.src = "assets/ham-" + f + "-" + v + ".png";
+            HAM_PRELOAD[t + "-" + v] = img;
+            if (img.decode) img.decode().catch(function () { /* デコード失敗時は通常読み込みに任せる */ });
+          });
+        });
+      })();
+
+      /* ===== 難易度（片側ロングレーン版：レーン数を減らし、レーン内を長く。
+         空きレーンは1／2／2本。新ルール（空きか同種の先頭にしか置けない）では
+         ふつう（5種×9・空き1）はランダム配布がほぼ解けない（実測で解ける率
+         約1%）ため、空きを2本に増やしてある。
+         minMoves は許容ヒューリスティクス h の下限＝最短手数の認定下限。
+         新ルールでの実測分布（解ける配布の h 中央値）に基づき、生成が
+         実用時間で成立する範囲で 24／36／50 に設定した：
+         かんたん h中央値21・上限付近25（h≧24 は解ける配布の約12%）、
+         ふつう（空き2）h中央値33（h≧36 は約13%）、
+         むずかしい h中央値46（h≧50 は約4%）。候補1件の検証は数msで、
+         400回試行の上限までに当たる確率は各難易度とも99.8%以上 ===== */
+      var DIFFS_LONG = {
+        easy:   { label: "かんたん",   types: 4, cap: 8,  empties: 1, minMoves: 24, scramble: 60 },
+        normal: { label: "ふつう",     types: 5, cap: 9,  empties: 2, minMoves: 36, scramble: 90 },
+        hard:   { label: "むずかしい", types: 6, cap: 10, empties: 2, minMoves: 50, scramble: 140 }
+      };
+      /* 両側モードの規模は凍結中の両側版の実績値そのまま。
+         left は左サイドに置くレーン数（残りが右サイド）。最短手数の下限も実績値 */
+      var DIFFS_DUAL = {
+        easy:   { label: "かんたん",   types: 5, cap: 5, empties: 2, left: 3, minMoves: 12, scramble: 40 },
+        normal: { label: "ふつう",     types: 7, cap: 5, empties: 3, left: 5, minMoves: 18, scramble: 70 },
+        hard:   { label: "むずかしい", types: 9, cap: 6, empties: 3, left: 6, minMoves: 25, scramble: 120 }
+      };
+      function diffs() { return state.mode === "dual" ? DIFFS_DUAL : DIFFS_LONG; }
+
+      /* ===== モードと難易度の保持（次回も同じモード・難易度で始まる） ===== */
+      var PREFS_KEY = "hamunarabe-long.prefs.v1";
+      function loadPrefs() {
+        var p = { mode: "long", diffLong: "easy", diffDual: "easy", sound: true };
+        try {
+          var raw = localStorage.getItem(PREFS_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && (parsed.mode === "dual" || parsed.mode === "long")) p.mode = parsed.mode;
+            if (parsed && DIFFS_LONG[parsed.diffLong]) p.diffLong = parsed.diffLong;
+            if (parsed && DIFFS_DUAL[parsed.diffDual]) p.diffDual = parsed.diffDual;
+            if (parsed && typeof parsed.sound === "boolean") p.sound = parsed.sound;
+          }
+        } catch (e) { /* 読めない環境では初期値で始める */ }
+        return p;
+      }
+      var prefs = loadPrefs();
+      function savePrefs() {
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { /* 保存できない環境では保持なしで続行 */ }
+      }
+
+      /* ===== 鳴き声（音源ファイルなし・Web Audio で合成） =====
+         掴んだ時は「きゅい」（playKyui）の短縮版：元の4チャープのうち
+         最初の1チャープだけを使い、全体で約0.22秒。歩いてる時は playPui 合成
+         （倍音5本＋ノイズ）。AudioContext はユーザー操作（タップ）を起点に
+         だけ生成／再開し、自動再生制限に触れないようにする。鳴らすのは
+         ・掴んだ時（レーンを選択して持ち上げた瞬間。移動後の予約選択が
+           成立した時も同じ音）：きゅい（1チャープ）
+         ・歩いてる時（通路区間のみ）：歩みの2歩に1回ほど、pitch を発音ごとにランダム化
+         ・クリア時（onWin）：5匹のぷいぷい合唱ファンファーレ（playPuiCheer）を1回だけ
+         選択解除・移動不可のタップでは鳴らさない。
+         puiOnce は音オンに戻した時の確認音としてだけ残してある */
+      var audioCtx = null;
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+        } catch (e) { /* 音の出ない環境では無音のまま続行 */ }
+      }
+      /* 検証用：実際に発音をスケジュールした回数と時刻（ミリ秒）を残す。
+         音そのものを確認できない環境でも、鳴るべき場面で鳴り、止まるべき
+         場面で止まっていることをこの記録で確認できる */
+      window.__puiLog = [];
+      function puiOnce(delaySec, baseFreq, peak) {
+        if (!prefs.sound || !audioCtx) return;
+        try {
+          var t0 = audioCtx.currentTime + (delaySec || 0);
+          var dur = 0.10;
+          var osc = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(baseFreq, t0);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, t0 + 0.04);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.12, t0 + dur);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(peak, t0 + 0.014);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.03);
+          window.__puiLog.push({ at: Math.round(performance.now()), freq: Math.round(baseFreq) });
+          if (window.__puiLog.length > 200) window.__puiLog.shift();
+        } catch (e) { /* 発音に失敗してもゲームは止めない */ }
+      }
+      /* ===== 掴んだ時の音「きゅい」短縮版（playKyui 移植：ユーザー提示コード） =====
+         元の playKyui は4チャープで全体約1.16秒。掴み音としては長すぎるので
+         最初の1チャープ（「きゅい」の1音節分、全体約0.22秒）だけを使う。
+         1チャープの合成は playPui と同じ系統：sine倍音5本 [0.68,0.22,0.10,
+         0.045,0.018]、周波数は f0→f1（d*0.42）→f2（d）と指数ランプ、ビブラート
+         LFO 24Hz／深さ22 を detune へ、lowpass 4600Hz/Q0.8、エンベロープは
+         0.0001→0.24*volume（d*0.16）→×0.72（d*0.65）→0.0001、ノイズは
+         bandpass 1800*pitch/Q1.8/ゲイン0.045。
+         AudioContext は本編の既存の audioCtx を共用する（別 Context は作らない）。
+         volume はピークが従来の掴み音（0.12〜0.14）と同程度になる 0.55、
+         pitch は発音ごとに 0.92〜1.08 で軽くランダム化する */
+      function kyuiChirp(offset, d, f0, f1, f2, pitch, volume) {
+        var ctx = audioCtx;
+        var t = ctx.currentTime + 0.025 + offset;
+        var gain = ctx.createGain();
+        var filter = ctx.createBiquadFilter();
+        var peak = Math.max(0.0001, 0.24 * volume);
+        /* 音量エンベロープ */
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(peak, t + d * 0.16);
+        gain.gain.exponentialRampToValueAtTime(peak * 0.72, t + d * 0.65);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        /* フィルター */
+        filter.type = "lowpass";
+        filter.frequency.value = 4600;
+        filter.Q.value = 0.8;
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        /* ビブラート */
+        var lfo = ctx.createOscillator();
+        var lg = ctx.createGain();
+        lfo.frequency.value = 24;
+        lg.gain.value = 22;
+        lfo.connect(lg);
+        /* 基音と倍音 */
+        var harmonics = [0.68, 0.22, 0.10, 0.045, 0.018];
+        harmonics.forEach(function (amp, i) {
+          var h = i + 1;
+          var osc = ctx.createOscillator();
+          var g = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(f0 * pitch * h, t);
+          osc.frequency.exponentialRampToValueAtTime(f1 * pitch * h, t + d * 0.42);
+          osc.frequency.exponentialRampToValueAtTime(f2 * pitch * h, t + d);
+          g.gain.value = amp;
+          lg.connect(osc.detune);
+          osc.connect(g);
+          g.connect(filter);
+          osc.start(t);
+          osc.stop(t + d + 0.01);
+        });
+        lfo.start(t);
+        lfo.stop(t + d + 0.01);
+        /* 息・かすれの成分 */
+        var len = Math.ceil(ctx.sampleRate * d);
+        var buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+        var data = buffer.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        var noise = ctx.createBufferSource();
+        var bp = ctx.createBiquadFilter();
+        var ng = ctx.createGain();
+        noise.buffer = buffer;
+        bp.type = "bandpass";
+        bp.frequency.value = 1800 * pitch;
+        bp.Q.value = 1.8;
+        ng.gain.value = 0.045;
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(filter);
+        noise.start(t);
+      }
+      /* 掴んだ時：きゅいの最初の1チャープだけ（約0.22秒）。
+         予約選択（移動後の自動選択）の成立時も playGrabPui 経由で同じ音が鳴る */
+      function playGrabPui() {
+        ensureAudio();
+        if (!prefs.sound || !audioCtx) return;
+        try {
+          var pitch = 0.92 + Math.random() * 0.16;
+          var volume = 0.55;
+          /* [offset, d, f0, f1, f2]：元パターンの1チャープ目のみ */
+          kyuiChirp(0.00, 0.22, 850, 2050, 1500, pitch, volume);
+          /* 検証用ログ：掴み音は kind:"grab" でチャープごとに1件ずつ記録する（1回で1件のみ） */
+          var rp = Math.round(pitch * 1000) / 1000;
+          window.__puiLog.push({ at: Math.round(performance.now()), kind: "grab", chirp: 1, f0: 850, pitch: rp, dur: 0.22 });
+          if (window.__puiLog.length > 200) window.__puiLog.splice(0, window.__puiLog.length - 200);
+        } catch (e) { /* 発音に失敗してもゲームは止めない */ }
+      }
+      /* ===== 歩行音「ぷいっ！」（playPui 合成：ユーザー提示の ChatGPT 共有リンクの合成を移植） =====
+         掴んだ時の音（きゅい短縮版）とは別の合成で、歩行中（通路移動中）だけに使う。
+         AudioContext は本編の既存の audioCtx を共用する（別 Context は作らない）。
+         構成：倍音5本（sine）＋ホワイトノイズ → lowpass → エンベロープ gain → 出力。
+         発音ごとに pitch を 0.9〜1.1 でランダム化する。volume は 0.4 固定 */
+      function playPui(pitch, volume) {
+        if (!prefs.sound || !audioCtx) return;
+        try {
+          var ctx = audioCtx;
+          var d = 0.12;
+          var t = ctx.currentTime + 0.025;
+          /* 出力経路：filter(lowpass 4600Hz, Q0.8) → gain(エンベロープ) → destination */
+          var filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 4600;
+          filter.Q.value = 0.8;
+          var env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, t);
+          env.gain.exponentialRampToValueAtTime(0.24 * volume, t + d * 0.16);
+          env.gain.exponentialRampToValueAtTime(0.24 * volume * 0.72, t + d * 0.65);
+          env.gain.exponentialRampToValueAtTime(0.0001, t + d);
+          filter.connect(env);
+          env.connect(ctx.destination);
+          /* ビブラート：LFO 24Hz、深さ22セントを各 osc.detune へ */
+          var lfo = ctx.createOscillator();
+          lfo.type = "sine";
+          lfo.frequency.value = 24;
+          var lfoGain = ctx.createGain();
+          lfoGain.gain.value = 22;
+          lfo.connect(lfoGain);
+          /* 倍音：sine ×5（h=1..5）。周波数は 600→1350→780（×pitch×h）を指数ランプ */
+          var amps = [0.68, 0.22, 0.10, 0.045, 0.018];
+          for (var h = 1; h <= 5; h++) {
+            var osc = ctx.createOscillator();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(600 * pitch * h, t);
+            osc.frequency.exponentialRampToValueAtTime(1350 * pitch * h, t + d * 0.42);
+            osc.frequency.exponentialRampToValueAtTime(780 * pitch * h, t + d);
+            var og = ctx.createGain();
+            og.gain.value = amps[h - 1];
+            osc.connect(og);
+            og.connect(filter);
+            lfoGain.connect(osc.detune);
+            osc.start(t);
+            osc.stop(t + d + 0.01);
+          }
+          lfo.start(t);
+          lfo.stop(t + d + 0.01);
+          /* ノイズ：ホワイトノイズ（長さ d）→ bandpass(1800*pitch, Q1.8) → 0.045 → filter */
+          var nLen = Math.max(1, Math.round(ctx.sampleRate * d));
+          var nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+          var nData = nBuf.getChannelData(0);
+          for (var i = 0; i < nLen; i++) nData[i] = Math.random() * 2 - 1;
+          var noise = ctx.createBufferSource();
+          noise.buffer = nBuf;
+          var bp = ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.value = 1800 * pitch;
+          bp.Q.value = 1.8;
+          var ng = ctx.createGain();
+          ng.gain.value = 0.045;
+          noise.connect(bp);
+          bp.connect(ng);
+          ng.connect(filter);
+          noise.start(t);
+          noise.stop(t + d + 0.01);
+          /* 検証用ログ：歩行音は kind:"walk"・倍音5本・pitch・持続 dur を記録する
+             （掴み音のログは kind:"grab" でチャープごとに記録される） */
+          window.__puiLog.push({ at: Math.round(performance.now()), kind: "walk", freq: Math.round(600 * pitch), pitch: Math.round(pitch * 1000) / 1000, harmonics: 5, dur: d });
+          if (window.__puiLog.length > 200) window.__puiLog.shift();
+        } catch (e) { /* 発音に失敗してもゲームは止めない */ }
+      }
+      /* 歩いてる時：playPui を1回。pitch は発音ごとに 0.9 + Math.random() * 0.2 */
+      function playWalkPui() {
+        playPui(0.9 + Math.random() * 0.2, 0.4);
+      }
+      /* ===== クリア時のファンファーレ「ぷいぷい合唱」（playPuiCheer 移植：ユーザー提示コード） =====
+         5匹のモルが少しずつずれて「ぷいぷい」と合唱する約1秒の歓声。
+         クリア成立時（onWin）に1回だけ鳴らす（onWin 側の cheerPlayed で二重発火を防ぐ）。
+         構造は提示コードどおり：master Gain（volume 0.45）→ DynamicsCompressor
+         → destination。各声は playPui と同じ合成（sine倍音5本 [0.68,0.22,0.10,
+         0.045,0.018]、周波数 600→1350→780（×pitch×h）を指数ランプ、ビブラート
+         LFO 22〜27Hz／深さ22 を detune へ、lowpass 4600Hz/Q0.8、エンベロープは
+         0.0001→amp（d*0.16）→×0.72（d*0.65）→0.0001、ノイズは bandpass
+         1800*pitch/Q1.8/ゲイン0.045）に StereoPanner を追加したもの。
+         AudioContext は新規に作らず本編の既存の audioCtx を共用し、
+         音オフ（prefs.sound が false）なら鳴らさない。
+         再生後（約1.2秒後）に master／compressor を disconnect する */
+      function playPuiCheer(volume) {
+        if (typeof volume !== "number") volume = 0.45;
+        ensureAudio();
+        if (!prefs.sound || !audioCtx) return;
+        try {
+          var ctx = audioCtx;
+          if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) { /* 再開失敗時はそのまま試みる */ } }
+          var start = ctx.currentTime + 0.03;
+          var master = ctx.createGain();
+          var compressor = ctx.createDynamicsCompressor();
+          master.gain.value = volume;
+          master.connect(compressor);
+          compressor.connect(ctx.destination);
+          /* 5匹それぞれの声の高さ */
+          var pitches = [0.69, 1.0, 1.34, 1.17, 0.87];
+          /* 左右の定位 */
+          var pans = [-0.75, -0.35, 0.15, 0.7, 0.42];
+          /* 個体ごとの発声タイミング（秒） */
+          var sequences = [
+            [0.00, 0.24, 0.52, 0.79],
+            [0.08, 0.36, 0.65],
+            [0.15, 0.39, 0.62, 0.83],
+            [0.04, 0.31, 0.71],
+            [0.19, 0.47, 0.76]
+          ];
+          function cheerPui(t, d, pitch, amp, pan) {
+            var gain = ctx.createGain();
+            var filter = ctx.createBiquadFilter();
+            var stereo = null;
+            if (ctx.createStereoPanner) {
+              stereo = ctx.createStereoPanner();
+              stereo.pan.value = pan;
+            }
+            filter.type = "lowpass";
+            filter.frequency.value = 4600;
+            filter.Q.value = 0.8;
+            filter.connect(gain);
+            if (stereo) {
+              gain.connect(stereo);
+              stereo.connect(master);
+            } else {
+              gain.connect(master);
+            }
+            /* 音量エンベロープ */
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(amp, t + d * 0.16);
+            gain.gain.exponentialRampToValueAtTime(amp * 0.72, t + d * 0.65);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + d);
+            /* ビブラート */
+            var lfo = ctx.createOscillator();
+            var lg = ctx.createGain();
+            lfo.frequency.value = 22 + Math.random() * 5;
+            lg.gain.value = 22;
+            lfo.connect(lg);
+            /* 基音と倍音 */
+            var harmonics = [0.68, 0.22, 0.10, 0.045, 0.018];
+            harmonics.forEach(function (a, hi) {
+              var h = hi + 1;
+              var osc = ctx.createOscillator();
+              var g = ctx.createGain();
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(600 * pitch * h, t);
+              osc.frequency.exponentialRampToValueAtTime(1350 * pitch * h, t + d * 0.42);
+              osc.frequency.exponentialRampToValueAtTime(780 * pitch * h, t + d);
+              g.gain.value = a;
+              lg.connect(osc.detune);
+              osc.connect(g);
+              g.connect(filter);
+              osc.start(t);
+              osc.stop(t + d + 0.01);
+            });
+            lfo.start(t);
+            lfo.stop(t + d + 0.01);
+            /* 息・かすれの成分 */
+            var buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * d), ctx.sampleRate);
+            var data = buffer.getChannelData(0);
+            for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+            var noise = ctx.createBufferSource();
+            var bp = ctx.createBiquadFilter();
+            var ng = ctx.createGain();
+            noise.buffer = buffer;
+            bp.type = "bandpass";
+            bp.frequency.value = 1800 * pitch;
+            bp.Q.value = 1.8;
+            ng.gain.value = 0.045;
+            noise.connect(bp);
+            bp.connect(ng);
+            ng.connect(filter);
+            noise.start(t);
+          }
+          /* 5匹の鳴き声をスケジュール（ランダム要素は提示コードどおり：
+             タイミング±0.03、長さ0.13〜0.20、ピッチ×(1〜1.16)、振幅ゆらぎ） */
+          sequences.forEach(function (seq, vi) {
+            seq.forEach(function (s) {
+              var offset = Math.max(0, s + (Math.random() - 0.5) * 0.06);
+              var duration = Math.min(0.13 + Math.random() * 0.07, 1 - offset);
+              var pitch = pitches[vi] * (1 + Math.random() * 0.16);
+              var amp = 0.135 * (0.8 + Math.random() * 0.2);
+              cheerPui(start + offset, duration, pitch, amp, pans[vi]);
+              /* 検証用ログ：歓声は kind:"cheer" で発声ごとに1件記録する。
+                 voice は声部（0〜4）で、5声部ぶん・合計17発声が入る */
+              window.__puiLog.push({ at: Math.round(performance.now()), kind: "cheer", voice: vi, pitch: Math.round(pitch * 1000) / 1000, pan: pans[vi], dur: Math.round(duration * 1000) / 1000 });
+            });
+          });
+          if (window.__puiLog.length > 200) window.__puiLog.splice(0, window.__puiLog.length - 200);
+          /* 再生終了後に接続を解除 */
+          setTimeout(function () {
+            try { master.disconnect(); } catch (e) { /* 既に切断済みなら無視 */ }
+            try { compressor.disconnect(); } catch (e) { /* 既に切断済みなら無視 */ }
+          }, 1200);
+        } catch (e) { /* 発音に失敗してもゲームは止めない */ }
+      }
+
+      /* ===== Stats記録（localStorage。モードごとにキーを分けて別々に貯める。
+         両側モードはこのアプリ専用の新しいキーでゼロから始める） ===== */
+      var STATS_KEYS = { long: "hamunarabe-long.stats.v1", dual: "hamunarabe-dual.stats.v1" };
+      function blankLevelStats() {
+        return { plays: 0, clears: 0, totalTimeMs: 0, bestTimeMs: null, totalMoves: 0, bestMoves: null, hints: 0 };
+      }
+      function blankStats() {
+        return { easy: blankLevelStats(), normal: blankLevelStats(), hard: blankLevelStats() };
+      }
+      function loadStats(mode) {
+        try {
+          var raw = localStorage.getItem(STATS_KEYS[mode]);
+          if (!raw) return blankStats();
+          var parsed = JSON.parse(raw);
+          var out = blankStats();
+          ["easy", "normal", "hard"].forEach(function (k) {
+            if (parsed && parsed[k]) {
+              var s = parsed[k], b = out[k];
+              b.plays = s.plays | 0;
+              b.clears = s.clears | 0;
+              b.totalTimeMs = s.totalTimeMs | 0;
+              b.bestTimeMs = (typeof s.bestTimeMs === "number") ? s.bestTimeMs : null;
+              b.totalMoves = s.totalMoves | 0;
+              b.bestMoves = (typeof s.bestMoves === "number") ? s.bestMoves : null;
+              b.hints = s.hints | 0;
+            }
+          });
+          return out;
+        } catch (e) { return blankStats(); }
+      }
+      function saveStats() {
+        try { localStorage.setItem(STATS_KEYS[state.mode], JSON.stringify(statsData)); } catch (e) { /* 保存できない環境では記録なしで続行 */ }
+      }
+      /* モードごとに別データセットを持ち、statsData は現在のモードのものを指す */
+      var statsByMode = { long: loadStats("long"), dual: loadStats("dual") };
+      var statsData = statsByMode[prefs.mode];
+      function recordPlay(diffKey) { statsData[diffKey].plays++; saveStats(); }
+      function recordHint(diffKey) { statsData[diffKey].hints++; saveStats(); }
+      /* クリア記録はクリア画面に表示するのと同じ手数・時間・難易度の値で1回だけ行う */
+      function recordClear(diffKey, moves, timeMs) {
+        var s = statsData[diffKey];
+        s.clears++;
+        s.totalTimeMs += timeMs;
+        s.totalMoves += moves;
+        if (s.bestTimeMs === null || timeMs < s.bestTimeMs) s.bestTimeMs = timeMs;
+        if (s.bestMoves === null || moves < s.bestMoves) s.bestMoves = moves;
+        saveStats();
+      }
+
+      function shuffleArr(a) {
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      /* ===== レーンの文字列表現（文字列の右端＝通路側＝動かせる端）での基本操作 =====
+         画面表示は文字列を反転して「右端が左（通路側）に来る」ように描く。 */
+      function topRunStr(s) {
+        if (!s.length) return 0;
+        var g = s[s.length - 1], n = 0;
+        for (var i = s.length - 1; i >= 0; i--) { if (s[i] === g) n++; else break; }
+        return n;
+      }
+      function completeStr(s, cap) {
+        if (s.length !== cap) return false;
+        for (var i = 1; i < s.length; i++) if (s[i] !== s[0]) return false;
+        return true;
+      }
+      function solvedStr(cages, cap) {
+        for (var i = 0; i < cages.length; i++) {
+          if (cages[i].length !== 0 && !completeStr(cages[i], cap)) return false;
+        }
+        return true;
+      }
+      function canonStr(cages) { return cages.slice().sort().join("|"); }
+
+      /* ===== 合法手＝ゲームの実移動・ヒント探索・生成検証がすべて使う唯一の共通ルール =====
+         ・移動元：空でなく、完成していないレーン（完成レーンはロックされ出せない）
+         ・移動先：完成しておらず空きがあるレーンのうち、「空レーン」か
+           「通路側の端（先頭）の模様が移動グループと同じ種類」のレーンだけ。
+           先頭が別種のレーンへは置けない
+         ・動く数：通路側の端の連続同模様の数（移動先の空きで上限）
+         この関数と applyMoveStr 以外の場所で移動ルールを再実装しないこと。 */
+      function legalMovesStr(cages, cap) {
+        var moves = [];
+        for (var f = 0; f < cages.length; f++) {
+          var from = cages[f];
+          if (from.length === 0) continue;
+          if (completeStr(from, cap)) continue;
+          var r = topRunStr(from);
+          var type = from[from.length - 1];
+          for (var t = 0; t < cages.length; t++) {
+            if (t === f) continue;
+            var to = cages[t];
+            if (completeStr(to, cap)) continue;
+            var free = cap - to.length;
+            if (free === 0) continue;
+            if (to.length !== 0 && to[to.length - 1] !== type) continue;
+            moves.push([f, t, Math.min(r, free)]);
+          }
+        }
+        return moves;
+      }
+      function applyMoveStr(node, mv) {
+        var ns = node.slice();
+        var run = ns[mv[0]].slice(ns[mv[0]].length - mv[2]);
+        ns[mv[0]] = ns[mv[0]].slice(0, ns[mv[0]].length - mv[2]);
+        ns[mv[1]] = ns[mv[1]] + run;
+        return ns;
+      }
+
+      /* ===== 許容ヒューリスティクス（真の最短手数の下限になることだけを使う） =====
+         ・総ラン数 − 種類数：1手でランは最大1つしか減らない
+         ・種類の広がり（いるレーン数の合計）− 種類数：1手で最大1しか減らない
+         ・未完成レーン数 ÷ 2：1手で空にできるのは移動元、完成させられるのは移動先だけ
+         ・（匹数 − 最多模様数）の合計 ÷ 容量：各レーンから出なければならない匹数の下限
+         ・未完成の種類数：1手で完成させられるのは最大1種類 */
+      function heuristicStr(cages, cap, types) {
+        var S = 0, M = 0, completeCount = 0, runs = 0;
+        /* 種類は抽選で選ばれるため、添字は 0〜登録種数-1 のどこでもありうる。
+           集計配列は登録種数ぶん用意し、広がりは全種類ぶん合算する */
+        var spreadCount = [];
+        for (var z = 0; z < TYPES.length; z++) spreadCount.push(0);
+        for (var i = 0; i < cages.length; i++) {
+          var s = cages[i];
+          if (s.length === 0) continue;
+          var r = 1;
+          for (var k = 1; k < s.length; k++) if (s[k] !== s[k - 1]) r++;
+          runs += r;
+          var counts = [];
+          for (var z2 = 0; z2 < TYPES.length; z2++) counts.push(0);
+          var mx = 0;
+          for (var k2 = 0; k2 < s.length; k2++) {
+            var d = s.charCodeAt(k2) - 48;
+            if (counts[d] === 0) spreadCount[d]++;
+            counts[d]++;
+            if (counts[d] > mx) mx = counts[d];
+          }
+          if (completeStr(s, cap)) { completeCount++; continue; }
+          M++;
+          S += s.length - mx;
+        }
+        var spread = 0;
+        for (var q = 0; q < spreadCount.length; q++) spread += spreadCount[q];
+        return Math.max(
+          Math.ceil(S / cap),
+          Math.ceil(M / 2),
+          types - completeCount,
+          runs - types,
+          spread - types
+        );
+      }
+
+      /* ===== ソルバー（重み付きA*：解法パスを返す。重み付きでも「解法パスの最初の一手」である保証は変わらない）
+         解法が存在しない状態では探索が尽きて exhausted を返す（推測の一手は絶対に返さない）。
+         上限に当たった場合は capped を返し、詰みとは断定しない。 */
+      var SOLVE_W = 1.6;
+      var SOLVE_CAP = 2500000;
+      var SOLVE_MS = 20000;
+      function solvePathStr(start, cap, types) {
+        if (solvedStr(start, cap)) return { path: [], exhausted: false, capped: false };
+        var heap = [];
+        function less(a, b) { return a[0] < b[0] || (a[0] === b[0] && a[1] > b[1]); }
+        function hpush(item) {
+          heap.push(item);
+          var i = heap.length - 1;
+          while (i > 0) {
+            var p = (i - 1) >> 1;
+            if (!less(heap[i], heap[p])) break;
+            var t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p;
+          }
+        }
+        function hpop() {
+          var top = heap[0], last = heap.pop();
+          if (heap.length) {
+            heap[0] = last;
+            var i = 0;
+            for (;;) {
+              var l = 2 * i + 1, r = l + 1, m = i;
+              if (l < heap.length && less(heap[l], heap[m])) m = l;
+              if (r < heap.length && less(heap[r], heap[m])) m = r;
+              if (m === i) break;
+              var t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m;
+            }
+          }
+          return top;
+        }
+        var deadline = Date.now() + SOLVE_MS;
+        var startKey = canonStr(start);
+        var gScore = new Map(); gScore.set(startKey, 0);
+        var parent = new Map(); parent.set(startKey, null);
+        var stateByKey = new Map(); stateByKey.set(startKey, start);
+        var moveByKey = new Map();
+        hpush([SOLVE_W * heuristicStr(start, cap, types), 0, startKey]);
+        var expansions = 0;
+        while (heap.length) {
+          var cur = hpop();
+          var key = cur[2], g = cur[1];
+          if (g > gScore.get(key)) continue;
+          var node = stateByKey.get(key);
+          if (solvedStr(node, cap)) {
+            var path = []; var ck = key;
+            while (moveByKey.get(ck)) { path.unshift(moveByKey.get(ck)); ck = parent.get(ck); }
+            return { path: path, exhausted: false, capped: false };
+          }
+          var moves = legalMovesStr(node, cap);
+          var seenChild = {};
+          for (var i = 0; i < moves.length; i++) {
+            var ns = applyMoveStr(node, moves[i]);
+            var k = canonStr(ns);
+            if (seenChild[k]) continue;
+            seenChild[k] = true;
+            var ng = g + 1;
+            if (gScore.has(k) && gScore.get(k) <= ng) continue;
+            gScore.set(k, ng);
+            parent.set(k, key); moveByKey.set(k, moves[i]); stateByKey.set(k, ns);
+            hpush([ng + SOLVE_W * heuristicStr(ns, cap, types), ng, k]);
+          }
+          expansions++;
+          if (expansions > SOLVE_CAP) return { path: null, exhausted: false, capped: true };
+          if ((expansions & 1023) === 0 && Date.now() > deadline) {
+            return { path: null, exhausted: false, capped: true };
+          }
+        }
+        return { path: null, exhausted: true, capped: false };
+      }
+
+      /* ===== 問題生成 =====
+         空でないレーンは満杯まで配り、空レーンの本数（かんたん1／ふつう2／むずかしい2）を
+         初期状態で保証する配布方式。候補は必ず共通ルールのソルバーで検証し、
+         解法パスが存在するものだけを出す。
+         最短手数の下限は許容ヒューリスティクスで判定する：h(初期状態) ≧ 下限 なら
+         真の最短手数 ≧ 下限 が証明できる（h は真の最短の下限）。
+         初期状態に完成レーンがあるものは出さない。 */
+      /* 使う種類の抽選：登録済みの全種類から n 種を重複なくランダムに選ぶ。
+         問題を生成するたびに generateCages が呼び直すので、組み合わせは毎回変わりうる。
+         選ばれた種類の添字（数字ラベル）をそのままレーン文字列に使う */
+      function drawTypeLabels(n) {
+        var all = [];
+        for (var i = 0; i < TYPES.length; i++) all.push(i);
+        shuffleArr(all);
+        return all.slice(0, n);
+      }
+      function dealStr(cfg, labels) {
+        var pool = [];
+        for (var g = 0; g < cfg.types; g++) {
+          for (var i = 0; i < cfg.cap; i++) pool.push(String(labels[g]));
+        }
+        shuffleArr(pool);
+        var cages = [];
+        for (var s = 0; s < cfg.types; s++) cages.push(pool.slice(s * cfg.cap, (s + 1) * cfg.cap).join(""));
+        for (var e = 0; e < cfg.empties; e++) cages.push("");
+        shuffleArr(cages);
+        return cages;
+      }
+      /* フォールバック専用：完成状態から崩す方式。各ステップの逆操作が必ず
+         共通ルールの合法手になるよう、崩す手には2つの条件を課す：
+         ・置く先の端は同じ模様でない（置いた塊がそのまま戻す手の移動グループになる）
+         ・塊の一部を残すか、レーンを空にする（戻す先が空レーンか、
+           同じ模様の先頭が残ったレーンになる。塊を丸ごと動かして下に別種が
+           残ると、戻す手が「先頭が別種のレーンへの移動」になって違法になる）
+         この2条件で解法の存在が作り方から保証される。 */
+      function scrambleStr(cfg, steps, labels) {
+        var cap = cfg.cap;
+        var cages = [];
+        for (var g = 0; g < cfg.types; g++) cages.push(String(labels[g]).repeat(cap));
+        for (var e = 0; e < cfg.empties; e++) cages.push("");
+        shuffleArr(cages);
+        var lastFrom = -1, lastTo = -1;
+        for (var s = 0; s < steps; s++) {
+          for (var tries = 0; tries < 60; tries++) {
+            var f = Math.floor(Math.random() * cages.length);
+            var src = cages[f];
+            if (src.length === 0) continue;
+            var type = src[src.length - 1];
+            var run = topRunStr(src);
+            var k = 1 + Math.floor(Math.random() * run);
+            var t = Math.floor(Math.random() * cages.length);
+            if (t === f) continue;
+            if (f === lastTo && t === lastFrom && Math.random() < 0.7) continue;
+            var dst = cages[t];
+            if (cap - dst.length < k) continue;
+            if (dst.length > 0 && dst[dst.length - 1] === type) continue;
+            if (k === run && src.length - k > 0) continue;
+            if (dst.length === 0 && k === src.length) continue;
+            if (dst.length === 0 && k === cap) continue;
+            cages[f] = src.slice(0, src.length - k);
+            cages[t] = dst + type.repeat(k);
+            lastFrom = f; lastTo = t;
+            break;
+          }
+        }
+        return cages;
+      }
+      function hasCompleteStr(cages, cap) {
+        return cages.some(function (s) { return completeStr(s, cap); });
+      }
+      function generateCages(diffKey) {
+        var cfg = diffs()[diffKey];
+        var labels = drawTypeLabels(cfg.types); // この問題で使う種類を抽選（生成のたびに引き直す）
+        for (var attempt = 0; attempt < 400; attempt++) {
+          var cand = dealStr(cfg, labels);
+          if (hasCompleteStr(cand, cfg.cap)) continue;
+          if (heuristicStr(cand, cfg.cap, cfg.types) < cfg.minMoves) continue;
+          var res = solvePathStr(cand, cfg.cap, cfg.types);
+          if (res.path) return cand; // 共通ルールで解法パスがあることを確認したものだけ出す
+        }
+        /* ここに来るのは稀。解法の存在が作り方から保証される崩し方式で、下限を満たすものを探す */
+        for (var extra = 0; extra < 400; extra++) {
+          var cand2 = scrambleStr(cfg, cfg.scramble * 2, labels);
+          if (hasCompleteStr(cand2, cfg.cap)) continue;
+          if (solvedStr(cand2, cfg.cap)) continue;
+          if (heuristicStr(cand2, cfg.cap, cfg.types) >= cfg.minMoves) return cand2;
+        }
+        return scrambleStr(cfg, cfg.scramble * 2, labels);
+      }
+
+      /* ===== ゲーム状態 ===== */
+      var state = {
+        mode: prefs.mode,
+        diff: prefs.mode === "dual" ? prefs.diffDual : prefs.diffLong,
+        cages: [],
+        initial: [],
+        selected: -1,
+        history: [],
+        moves: 0,
+        won: false,
+        clearRecorded: false,
+        cheerPlayed: false,
+        playCounted: false,
+        hintFrom: -1,
+        hintTo: -1,
+        animating: false,
+        queuedSelect: -1,
+        queuedDest: -1
+      };
+      var timerId = null, startAt = 0, elapsedBase = 0, timerStarted = false;
+      var hintTimer = null, toastTimer = null;
+
+      var lanesLEl = document.getElementById("lanesL");
+      var lanesREl = document.getElementById("lanesR");
+      var boardEl = document.getElementById("board");
+      var movesEl = document.getElementById("moves");
+      var timeEl = document.getElementById("time");
+      var undoBtn = document.getElementById("undoBtn");
+      var overlay = document.getElementById("overlay");
+      var toastEl = document.getElementById("toast");
+      var LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="5" y="10" width="14" height="9" rx="2" fill="currentColor" stroke="none"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+
+      function cfg() { return diffs()[state.diff]; }
+      /* そのレーンが左サイド（通路が右側）かどうか。ロングモードは全レーン右サイド */
+      function isLeftLane(i) { return state.mode === "dual" && i < cfg().left; }
+      function fmtTime(ms) {
+        var s = Math.floor(ms / 1000);
+        return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+      }
+      function currentElapsed() {
+        return elapsedBase + (timerId ? Date.now() - startAt : 0);
+      }
+      function tick() { timeEl.textContent = fmtTime(currentElapsed()); }
+      function ensureTimer() {
+        if (timerStarted) return;
+        timerStarted = true;
+        startAt = Date.now();
+        timerId = setInterval(tick, 250);
+      }
+      function stopTimer() {
+        if (timerId) { elapsedBase = currentElapsed(); clearInterval(timerId); timerId = null; }
+      }
+      function resetTimer() {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        elapsedBase = 0; timerStarted = false;
+        timeEl.textContent = "0:00";
+      }
+
+      function isCompleteCage(s) { return completeStr(s, cfg().cap); }
+      function checkWon() { return solvedStr(state.cages, cfg().cap); }
+      /* まとめ移動できる数（0なら移動不可）。判定は共通ルール legalMovesStr に一本化する */
+      function moveCount(from, to) {
+        if (from === to) return 0;
+        var moves = legalMovesStr(state.cages, cfg().cap);
+        for (var i = 0; i < moves.length; i++) {
+          if (moves[i][0] === from && moves[i][1] === to) return moves[i][2];
+        }
+        return 0;
+      }
+
+      function showToast(msg, dur) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, dur || 2400);
+      }
+      function clearHint() {
+        state.hintFrom = -1; state.hintTo = -1;
+        if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+      }
+
+      /* ===== 描画：内部の文字列は「右端＝通路側」。表示は文字列を反転させて
+         通路側の端が通路際に来るように描く（右レーンは左端、左レーンは
+         row-reverse で右端が通路際になる） ===== */
+      var laneEls = [];
+      function makeHam(typeChar, sidx, arrivedHidden, isLeft) {
+        var d = document.createElement("span");
+        d.className = "ham" + (arrivedHidden ? " arrived-hidden" : "");
+        d.setAttribute("data-sidx", sidx);
+        /* 重ね順：文字列の左端（sidx小）＝一番奥のモルを一番上に置く。
+           奥のモルの頭が手前のモルの体の後ろに被る並びになり、隣同士が
+           重なっても全員の顔（頭側）は隠れない。左右どちらのレーンでも
+           「sidx小＝奥」は共通なので、式はサイドに依らない */
+        d.style.zIndex = String(30 - sidx);
+        /* 待機アニメ用の2層ラッパーで画像を包む（CSS の .idle-g／.idle-b 参照）。
+           レイアウト寸法は従来どおり .ham と img が決め、ラッパーはその間を
+           そのまま伝えるだけなので、レーン高・スロット幅には影響しない */
+        d.innerHTML = '<span class="idle-g"><span class="idle-b">' + hamImg("side", +typeChar) + "</span></span>";
+        /* 左レーンのハムは右（通路）を向く：読み込み済み画像の反転表示だけ。
+           【向きの保証】静止表示の反転はこの1か所だけで決める。入力は
+           そのレーンが左レーンかどうか（＝通路の向き）だけであり、種類・
+           移動履歴・アニメーションの状態には一切依存しない。移動アニメーション
+           側は静止DOMの .ham に反転クラスを付けることはなく、transform も
+           cleanup で対象要素ごとに打ち切ってから render で描き直すので、
+           アニメーション由来の反転・transform が静止盤面に残る経路はない */
+        if (isLeft) {
+          var im0 = d.querySelector("img");
+          if (im0) im0.classList.add("flip");
+        }
+        return d;
+      }
+      function render(opts) {
+        opts = opts || {};
+        lanesLEl.innerHTML = "";
+        lanesREl.innerHTML = "";
+        laneEls = [];
+        var c = cfg();
+        state.cages.forEach(function (s, i) {
+          var isLeft = isLeftLane(i);
+          var el = document.createElement("button");
+          el.type = "button";
+          el.className = "lane" + (isLeft ? " on-left" : "");
+          var complete = isCompleteCage(s);
+          if (complete) el.classList.add("complete");
+          if (state.selected === i) el.classList.add("selected-lane");
+          if (state.hintFrom === i) el.classList.add("hint-from");
+          if (state.hintTo === i) el.classList.add("hint-to");
+          if (state.queuedSelect === i) el.classList.add("queued");
+          if (state.queuedDest === i) el.classList.add("queued-dest");
+          el.setAttribute("aria-label", "レーン" + (i + 1) + "（" + s.length + "匹）");
+          el.addEventListener("click", function () { onLaneTap(i); });
+
+          var badge = document.createElement("span");
+          badge.className = "badge";
+          badge.innerHTML = LOCK_SVG + "完成";
+          el.appendChild(badge);
+
+          var row = document.createElement("div");
+          row.className = "hamrow";
+          if (s.length === 0) {
+            var ghost = document.createElement("span");
+            ghost.className = "ham ghost";
+            row.appendChild(ghost);
+          } else {
+            var runLen = complete ? 0 : topRunStr(s);
+            var runStart = s.length - runLen;
+            // 表示順：内部の文字列は常に「右端＝通路側」。DOM順は左右とも
+            // 「通路側が先頭」（文字列の逆順）に統一する。右レーンは通常の
+            // 行方向でそのまま左端（通路側）から並び、左レーンは CSS の
+            // row-reverse で行ごと反転して右端（通路側）から並ぶため、
+            // 左右どちらも「先頭＝通路際・空きは奥側」の鏡像配置になる。
+            // 重ね順は makeHam の z-index（sidx基準）が決めるので、
+            // DOM順の統一で見た目の重なりは変わらない
+            var items = [];
+            for (var j2 = s.length - 1; j2 >= 0; j2--) items.push({ ch: s[j2], sidx: j2, run: j2 >= runStart });
+            var runGroup = null;
+            items.forEach(function (it) {
+              var hidden = (opts.hideTo === i && it.sidx >= s.length - (opts.hideCount || 0));
+              if (it.run) {
+                if (!runGroup) {
+                  runGroup = document.createElement("span");
+                  runGroup.className = "run";
+                  /* 両側モードでは塊の幅もピッチ基準（モル枠はピッチ幅で、
+                     画像の広がりは枠からはみ出して重なる分で吸収する） */
+                  runGroup.style.width = state.mode === "dual"
+                    ? "calc(var(--ham-pitch) * " + runLen + ")"
+                    : "calc(100% * " + runLen + " / " + c.cap + ")";
+                  row.appendChild(runGroup);
+                }
+                runGroup.appendChild(makeHam(it.ch, it.sidx, hidden, isLeft));
+              } else {
+                runGroup = null;
+                row.appendChild(makeHam(it.ch, it.sidx, hidden, isLeft));
+              }
+            });
+          }
+          el.appendChild(row);
+          var floor = document.createElement("div");
+          floor.className = "floor";
+          el.appendChild(floor);
+          (isLeft ? lanesLEl : lanesREl).appendChild(el);
+          laneEls[i] = el;
+        });
+        movesEl.textContent = state.moves;
+        undoBtn.disabled = state.history.length === 0 || state.won || state.animating;
+        syncIdleBreathing();
+      }
+
+      function shakeLane(i) {
+        var el = laneEls[i];
+        if (!el) return;
+        el.classList.remove("shake");
+        void el.offsetWidth;
+        el.classList.add("shake");
+      }
+
+      /* ===== 待機アニメーション（①呼吸＋②仕草。新規画像なし、既存 side
+         スプライトへの変形のみ。③居眠りは入れない） =====
+         ・①呼吸：静止モル全員が scaleY 1↔1.03 のゆっくりした呼吸を続ける。
+           位相は「レーン番号：スロット位置」ごとに idlePhase へ保持し、
+           再描画のたびにグローバル時計から現在の位相を逆算して delay を
+           入れ直すので、render で位相がリセットされて全員揃うことはない。
+           加えて、たまに1匹だけが rotate ±1°の素早い往復で一瞬震える。
+         ・②仕草：数秒〜十数秒に1回、ランダムな1匹だけが小さな仕草
+           （首かしげ／クンクン／のび）をして戻る。同時に動くのは全体で
+           1匹だけ（震えとも共通の idleBusy で排他する）。
+         ・干渉回避：選択中の塊（ジタバタ中）のモルには呼吸も仕草も当てない。
+           移動アニメーション中とクリアダイアログ表示中は全体を止め、
+           終われば render／ダイアログを閉じる操作から再開する。
+         ・iOS対策（デモで判明した3因を最初から避ける）：animation は
+           ロングハンドのみ＋duration/delay はインライン指定（CSS変数を
+           ショートハンドで使わない）、prefers-reduced-motion では止めない、
+           animate() の完了待ちは Promise とタイマーの併用にし、
+           スケジューラは1回例外が出ても次の回を予約し続ける。
+         ・音・ルール・保存データ・他の演出には一切触れない */
+      var idlePhase = {};   // "レーン:スロット" -> { dur, off }（呼吸の周期と位相）
+      var idleBusy = false; // 仕草・震えの排他フラグ（同時に1匹だけ）
+      function idleAllowed() {
+        return !state.animating && !overlay.classList.contains("show");
+      }
+      function syncIdleBreathing() {
+        var allowed = idleAllowed();
+        var nowS = performance.now() / 1000;
+        laneEls.forEach(function (laneEl, li) {
+          if (!laneEl) return;
+          var selectedLane = laneEl.classList.contains("selected-lane");
+          var hams = laneEl.querySelectorAll(".ham");
+          Array.prototype.forEach.call(hams, function (ham) {
+            var b = ham.querySelector(".idle-b");
+            if (!b) return;
+            var sidx = ham.getAttribute("data-sidx");
+            var inSelectedRun = selectedLane && ham.parentNode && ham.parentNode.classList.contains("run");
+            if (!allowed || inSelectedRun || sidx === null) { b.classList.remove("on"); return; }
+            var key = li + ":" + sidx;
+            var ph = idlePhase[key];
+            if (!ph) {
+              var dur = 2.6 + Math.random() * 1.4; // 周期 2.6〜4.0 秒
+              ph = idlePhase[key] = { dur: dur, off: Math.random() * dur };
+            }
+            // グローバル時計基準で「いま何位相目か」を逆算し、負の delay で
+            // その位相から開始させる（再描画しても呼吸が連続して見える）
+            var phase = (nowS + ph.off) % ph.dur;
+            b.style.animationDuration = ph.dur.toFixed(2) + "s";
+            b.style.animationDelay = (-phase).toFixed(2) + "s";
+            b.classList.add("on");
+          });
+        });
+      }
+      /* animate() が例外を投げる環境でも全体が止まらないよう、失敗時は
+         null を返して呼び出し側で安全に打ち切る（デモと同じ方式） */
+      function idleSafeAnimate(el, frames, opts) {
+        try { return el.animate(frames, opts); } catch (e) { return null; }
+      }
+      /* 完了待ち：Animation.finished が解決しない環境があるため Promise と
+         タイマーの両方で拾い、二重実行を防ぐ。busy が戻らず二度と動かなく
+         なる事態を防ぐ（デモと同じ方式） */
+      function idleWhenDone(anim, durMs, cb) {
+        var called = false;
+        function done() { if (!called) { called = true; cb(); } }
+        if (anim && anim.finished && typeof anim.finished.then === "function") {
+          try { anim.finished.then(done, done); } catch (e) { /* タイマー側で拾う */ }
+        }
+        setTimeout(done, (durMs || 0) + 150);
+      }
+      /* 仕草・震えの対象候補：盤面に静止表示されているモルだけ。
+         選択中の塊・非表示（到着待ち／ゴースト）は除く */
+      function pickIdleTarget() {
+        var cands = [];
+        laneEls.forEach(function (laneEl, li) {
+          if (!laneEl) return;
+          var selectedLane = laneEl.classList.contains("selected-lane");
+          var hams = laneEl.querySelectorAll(".ham");
+          Array.prototype.forEach.call(hams, function (ham) {
+            if (ham.classList.contains("ghost") || ham.classList.contains("arrived-hidden")) return;
+            if (selectedLane && ham.parentNode && ham.parentNode.classList.contains("run")) return;
+            var g = ham.querySelector(".idle-g");
+            if (g) cands.push({ g: g, facing: isLeftLane(li) ? 1 : -1 });
+          });
+        });
+        if (!cands.length) return null;
+        return cands[Math.floor(Math.random() * cands.length)];
+      }
+      /* ①の瞬き震え：rotate ±1°の素早い往復で一瞬震える（耳ピクの代用） */
+      function doIdleTwitch() {
+        var t = pickIdleTarget();
+        if (!t) return;
+        idleBusy = true;
+        var a = idleSafeAnimate(t.g, [
+          { transform: "rotate(0deg)" },
+          { transform: "rotate(-1deg)", offset: 0.3 },
+          { transform: "rotate(1deg)", offset: 0.6 },
+          { transform: "rotate(0deg)" }
+        ], { duration: 280, easing: "ease-in-out" });
+        if (!a) { idleBusy = false; return; }
+        idleWhenDone(a, 280, function () { idleBusy = false; });
+      }
+      /* ②の仕草3種（すべて .idle-g への変形のみ） */
+      function idleGestureTilt(g) {
+        var dir = Math.random() < 0.5 ? -1 : 1;
+        return idleSafeAnimate(g, [
+          { transform: "rotate(0deg)" },
+          { transform: "rotate(" + (4 * dir) + "deg)", offset: 0.35 },
+          { transform: "rotate(" + (4 * dir) + "deg)", offset: 0.65 },
+          { transform: "rotate(0deg)" }
+        ], { duration: 1900, easing: "ease-in-out" });
+      }
+      function idleGestureSniff(t) {
+        var d = 3 * t.facing; // 鼻の向き（通路側）へ 3px
+        return idleSafeAnimate(t.g, [
+          { transform: "translateX(0px)" },
+          { transform: "translateX(" + d + "px)", offset: 0.18 },
+          { transform: "translateX(0px)", offset: 0.36 },
+          { transform: "translateX(" + d + "px)", offset: 0.54 },
+          { transform: "translateX(0px)", offset: 0.72 },
+          { transform: "translateX(" + d + "px)", offset: 0.88 },
+          { transform: "translateX(0px)" }
+        ], { duration: 950, easing: "ease-in-out" });
+      }
+      function idleGestureStretch(g) {
+        return idleSafeAnimate(g, [
+          { transform: "scaleX(1)" },
+          { transform: "scaleX(1.06)", offset: 0.45 },
+          { transform: "scaleX(1.06)", offset: 0.6 },
+          { transform: "scaleX(1)" }
+        ], { duration: 1700, easing: "ease-in-out" });
+      }
+      function doIdleGesture() {
+        var t = pickIdleTarget();
+        if (!t) return;
+        idleBusy = true;
+        var kind = Math.floor(Math.random() * 3);
+        var a, dur;
+        if (kind === 0) { a = idleGestureTilt(t.g); dur = 1900; }
+        else if (kind === 1) { a = idleGestureSniff(t); dur = 950; }
+        else { a = idleGestureStretch(t.g); dur = 1700; }
+        if (!a) { idleBusy = false; return; }
+        idleWhenDone(a, dur, function () { idleBusy = false; });
+      }
+      /* 例外耐性スケジューラ：1回のコールバック例外で全体が死なないよう、
+         必ず次の回を予約してから処理する形にする（デモと同じ方式） */
+      function idleEvery(minMs, maxMs, fn) {
+        function loop() {
+          setTimeout(function () {
+            try { fn(); } catch (e) { /* 1回の失敗で待機アニメ全体は止めない */ }
+            loop();
+          }, minMs + Math.random() * (maxMs - minMs));
+        }
+        loop();
+      }
+      idleEvery(3500, 8000, function () {
+        if (idleAllowed() && !idleBusy) doIdleTwitch();
+      });
+      idleEvery(4000, 12000, function () {
+        if (idleAllowed() && !idleBusy) doIdleGesture();
+      });
+
+      /* ===== 移動中の先行入力（予約キュー） =====
+         移動中は盤面を再描画しない（安定化の原則）。タップは予約として
+         記録だけし、見た目は該当レーン要素へのクラス付け替えだけで示す。
+         予約の適用は cleanup 後の finishMove から一度だけ行う。 */
+      function clearQueue() {
+        state.queuedSelect = -1;
+        state.queuedDest = -1;
+      }
+      function updateQueuedVisuals() {
+        laneEls.forEach(function (el, idx) {
+          if (!el) return;
+          el.classList.toggle("queued", state.queuedSelect === idx);
+          el.classList.toggle("queued-dest", state.queuedDest === idx);
+        });
+      }
+      function queueTapDuringAnim(i) {
+        if (state.queuedSelect === -1) {
+          state.queuedSelect = i;
+        } else if (state.queuedDest === -1) {
+          if (i === state.queuedSelect) {
+            // 予約済みレーンの再タップで予約選択を取り消す
+            state.queuedSelect = -1;
+          } else {
+            state.queuedDest = i;
+          }
+        } else {
+          if (i === state.queuedDest) {
+            state.queuedDest = -1;
+          } else if (i === state.queuedSelect) {
+            state.queuedDest = -1;
+          } else {
+            // 宛先は最後のタップに更新する
+            state.queuedDest = i;
+          }
+        }
+        updateQueuedVisuals();
+      }
+      /* cleanup 後に一度だけ呼ばれる。盤面は確定済み（render 済み）前提。
+         qs/qd は finishMove が render 前に取り出して渡す（render 前に
+         クリアしておかないと、破棄ケースで .queued が盤面に残るため） */
+      function applyQueuedAfterMove(qs, qd) {
+        if (typeof qs !== "number") { qs = state.queuedSelect; qd = state.queuedDest; clearQueue(); }
+        if (qs === -1) return;
+        if (qs < 0 || qs >= state.cages.length) return;
+        if (state.cages[qs].length === 0) return; // 先頭グループがない予約は破棄
+        if (isCompleteCage(state.cages[qs])) return;
+        playGrabPui(); // ここから先は全経路で予約選択が「掴む」として成立する
+        if (qd === -1 || qd === qs) {
+          state.selected = qs;
+          render();
+          return;
+        }
+        if (qd < 0 || qd >= state.cages.length) {
+          state.selected = qs;
+          render();
+          return;
+        }
+        var cnt = moveCount(qs, qd); // 共通ルールで正当性判定
+        if (cnt > 0) {
+          state.selected = qs;
+          render(); // 通常の選択時と同じ持ち上がり状態から開始位置を取る
+          doMove(qs, qd, cnt);
+        } else {
+          // 移動予約が不正（宛先満杯・完成レーン等）なら移動だけ破棄し選択を残す
+          state.selected = qs;
+          render();
+        }
+      }
+
+      function onLaneTap(i) {
+        if (state.won) return;
+        ensureAudio(); // タップを起点に AudioContext を起こす（自動再生制限対策）
+        if (state.animating) { queueTapDuringAnim(i); return; }
+        ensureTimer();
+        clearHint();
+        if (state.selected === -1) {
+          if (state.cages[i].length === 0) return;
+          if (isCompleteCage(state.cages[i])) return;
+          state.selected = i;
+          playGrabPui(); // 掴んだ（持ち上げた）瞬間にきゅい
+          render();
+          return;
+        }
+        if (state.selected === i) {
+          state.selected = -1;
+          render();
+          return;
+        }
+        var from = state.selected;
+        var count = moveCount(from, i);
+        if (count > 0) {
+          doMove(from, i, count);
+        } else {
+          render();
+          shakeLane(i);
+        }
+      }
+
+      /* ===== 移動（左端の通路を通るアニメーション付き） ===== */
+      function doMove(from, to, count) {
+        // アニメーション開始位置：移動元の塊のうち通路側（左端）から count 匹分の実要素
+        var srcLane = laneEls[from];
+        var startRects = [];
+        var startImgRects = [];
+        if (srcLane) {
+          var runHams = srcLane.querySelectorAll(".run .ham");
+          var list = Array.prototype.slice.call(runHams);
+          // 通路側に近い順に並べ替える（右レーンは左端、左レーンは右端が通路側）
+          var fromLeftSort = isLeftLane(from);
+          list.sort(function (a, b) {
+            var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+            return fromLeftSort ? rb.left - ra.left : ra.left - rb.left;
+          });
+          list.slice(0, count).forEach(function (h) {
+            startRects.push(h.getBoundingClientRect());
+            /* クローンの表示サイズの出所は、静止表示の img 要素そのものの
+               実測矩形にする（両側モードでは .ham 枠＝ピッチ幅より画像が
+               大きくはみ出して表示されるため、枠の実測では静止表示より
+               小さくなってしまう）。img が取れない場合だけ枠の矩形で代用する */
+            var him = h.querySelector("img");
+            startImgRects.push(him ? him.getBoundingClientRect() : h.getBoundingClientRect());
+          });
+        }
+        state.history.push(state.cages.slice());
+        // 移動する塊は全匹同じ種類。その種類をアニメーションの向き切り替え用に控える
+        var moveType = state.cages[from].charAt(state.cages[from].length - 1);
+        var ns = applyMoveStr(state.cages, [from, to, count]);
+        state.cages = ns;
+        state.moves++;
+        if (!state.playCounted) {
+          // その問題で最初の1手を動かした＝1プレイとして、この難易度に1回だけ加算する
+          state.playCounted = true;
+          recordPlay(state.diff);
+        }
+        state.selected = -1;
+        animateArrival(from, to, count, startRects, moveType, startImgRects);
+      }
+
+      /* ===== 移動クローン：全方向のデコード済み画像を重ねて持つ =====
+         向きは img の作り直しではなく表示切替だけで変えるので、
+         切り替えの瞬間に未ロードで消えることがない。
+         奥向き（sideB）は side の画像を左右反転表示するレイヤー */
+      var animSeq = 0;      // 実行中アニメーションの世代（古い復帰処理の干渉防止）
+      var liveClones = [];  // 画面にいる移動クローン全部（強制終了時の掃除用）
+      function buildClone(t) {
+        var cl = document.createElement("div");
+        cl.className = "anim-ham";
+        // sideB は奥向き：side と同じ先読み済み画像を左右反転して表示するだけ
+        // （新しい画像の読み込みや差し替えは一切しない）
+        ["side", "front", "back", "sideB"].forEach(function (v) {
+          var srcView = v === "sideB" ? "side" : v;
+          var cached = HAM_PRELOAD[t + "-" + srcView];
+          var im = cached ? cached.cloneNode(false) : document.createElement("img");
+          if (!cached) im.src = "assets/ham-" + HAM_FILES[t] + "-" + srcView + ".png";
+          im.alt = "";
+          im.draggable = false;
+          im.className = "av-" + v + (v === "side" ? " on" : "");
+          /* クローンの表示サイズは、呼び出し側で静止表示の img 要素そのものの
+             実測矩形（両側モードでは拡大後の表示枠）に合わせてあるので、
+             ここでは枠いっぱい（100%）に描くだけでよい。ピッチ幅の枠に
+             対する％指定のような間接的なサイズ決定はしない（枠の実測が
+             そのまま静止表示と同一サイズになることが保証になる） */
+          cl.appendChild(im);
+        });
+        return cl;
+      }
+      function setCloneView(cl, view) {
+        var kids = cl.children;
+        for (var k = 0; k < kids.length; k++) {
+          var on = kids[k].classList.contains("av-" + view);
+          if (on !== kids[k].classList.contains("on")) kids[k].classList.toggle("on", on);
+        }
+      }
+      /* 通路用レイヤー（front＝まっすぐ前方／back＝まっすぐ後方・俯瞰）の表示サイズを
+         決める。通路素材はクローン枠
+         （静止表示の img 実測）いっぱいに描くと縦横比が崩れる素材がある
+         ため、通路レイヤーだけは素材の自然比率で描く：
+         ・高さ＝レーン内の静止表示の高さ（クローン枠の高さ）に合わせる
+         ・幅＝高さ×自然比率。枠の中央・下端に配置するので、通路区間では
+           クローン枠の中心＝通路中央と一致し、足元も枠の下端に揃う
+         ・幅が通路幅の約1.8倍を超える場合は、その上限に合わせて比率を
+           保ったまま縮める（クローンは最前面レイヤーなので通路から
+           はみ出してもよいが、隣レーンのモルと紛れる大きさにはしない）
+         レーン内（side／sideB）のレイヤーは従来どおり枠いっぱいで変えない */
+      function fitDiagLayers(cl, t, boxW, boxH, corW) {
+        var capW = corW * 1.8;
+        var kids = cl.children;
+        for (var k = 0; k < kids.length; k++) {
+          var im = kids[k];
+          var view = im.classList.contains("av-front") ? "front" : (im.classList.contains("av-back") ? "back" : null);
+          if (!view) continue;
+          var nat = HAM_PRELOAD[t + "-" + view];
+          var aspect = (nat && nat.naturalWidth > 0 && nat.naturalHeight > 0) ? nat.naturalWidth / nat.naturalHeight : 1.0;
+          var w = boxH * aspect;
+          var h = boxH;
+          if (w > capW) { h = capW / aspect; w = capW; }
+          im.style.width = w + "px";
+          im.style.height = h + "px";
+          im.style.left = ((boxW - w) / 2) + "px";
+          im.style.top = (boxH - h) + "px";
+        }
+      }
+      /* 進行中のアニメーションを打ち切って静止状態に戻す（newGame からの保険。
+         世代を進めるので、打ち切られた側の cleanup が後から発火しても
+         新しい盤面には触れない） */
+      function cancelLiveAnimation() {
+        animSeq++;
+        liveClones.forEach(function (cl) { if (cl.parentNode) cl.parentNode.removeChild(cl); });
+        liveClones = [];
+        state.animating = false;
+        clearQueue();
+      }
+
+      function animateArrival(from, to, count, startRects, moveType, startImgRects) {
+        var seq = ++animSeq;
+        render({ hideTo: to, hideCount: count });
+        var destLane = laneEls[to];
+        if (!destLane || startRects.length === 0 || typeof Element.prototype.animate !== "function") {
+          finishMove();
+          return;
+        }
+        var arrived = Array.prototype.slice.call(destLane.querySelectorAll(".ham.arrived-hidden"));
+        // 到着側も通路側に近い順（右レーンは左端、左レーンは右端が通路側）
+        var toLeftSort = isLeftLane(to);
+        arrived.sort(function (a, b) {
+          var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+          return toLeftSort ? rb.left - ra.left : ra.left - rb.left;
+        });
+        if (arrived.length !== startRects.length) { finishMove(); return; }
+        // 行き先の既存ハム（今回入るハムではないもの）。render 時点では移動後の
+        // 最終配置で描かれているため、このままではタップ直後に奥へ飛んで見える。
+        // 後段で transform により元の位置へ戻し、入場のタイミングで押し込む
+        var existingHams = Array.prototype.slice.call(destLane.querySelectorAll(".ham")).filter(function (h) {
+          return !h.classList.contains("arrived-hidden") && !h.classList.contains("ghost");
+        });
+        state.animating = true;
+        undoBtn.disabled = true;
+        syncIdleBreathing(); // 移動中は待機アニメを止める（render 時点では animating がまだ false のため、ここで止め直す）
+        var corridorEl = boardEl.querySelector(".corridor");
+        var corRect = corridorEl.getBoundingClientRect();
+        var corridorCx = corRect.left + corRect.width / 2;
+        /* 向きの決め方（左右共通）：
+           ・出発レーン内では通路向きの横向き（右レーン＝side／左レーン＝sideB）
+           ・通路では行き先が下ならまっすぐ前方（front＝顔が見える）、
+             上ならまっすぐ後方（back＝背中とお尻）（両モード共通）。
+             上下はレーン番号ではなく実際の位置（後段で headRect から決める）
+           ・入場中は奥向き（右レーン＝sideB／左レーン＝side）、
+             最終位置に着いてから通路向きに振り向く */
+        var fromLeft = isLeftLane(from);
+        var toLeft = isLeftLane(to);
+        var exitView = fromLeft ? "sideB" : "side";
+        var entryView = toLeft ? "side" : "sideB";
+        var finalView = toLeft ? "sideB" : "side";
+        var corridorView = "front";
+        /* 移動は「出る→通路→入る」の3区間で、区間ごとに「距離 ÷ 速度上限」で
+           時間を決めて速度を揃える。
+           ・速度上限は全区間共通で約300px/秒（MAX_PX_PER_MS）
+           ・通路区間は最低でも CORRIDOR_MIN_MS 以上かける
+           ・横区間（出る／入る）は従来の速度感（850ms×0.32≒272ms）を下限にし、
+             距離が長い場合だけ上限速度に合わせて伸ばす
+           行き先への入場はスタック式（両側版と同一仕様に統一）：
+           ・ハムは1匹ずつ順に入り、入ってくるハムは常に先頭（入口側の先頭位置）に着く
+           ・次が入るたびに、既に入ったハム全体が1匹分ずつ奥へスライドして先頭を空ける
+             （先に入ったハムほど奥、最後に入ったハムが先頭＝ゲーム状態の並びと一致）
+           ・行き先の既存ハムも同じ押し込みの対象：出発〜通路移動の間は元の位置に
+             留まり、入ってくるハムが先頭へ進入する動きと同時に（同じ時間窓で）
+             1匹分ずつ奥へスライドする。タップした時点では一切動かない
+           ・入場中（レーン内を進む間とスライド中）は進行方向＝奥向きの横向きのまま。
+             自分の最終位置に着いて、もう動かなくなってから入口（通路）向きに振り向く
+           そのため入場は逐次化される：次のハムの入場は、前のハムが先頭に着いてから
+           始まる（出発遅延はその条件から決める。通路までの移動は先行できる）。
+           全匹のタイムライン（出発遅延・着地時刻・スライド窓・振り向き時刻）と
+           総所要時間 totalAll はここで一度だけ計算し、向き切替ループ・
+           終了Promise・フォールバックタイマーの全員がこの値を共有する
+           （別々に計算すると、フォールバックだけ先に発火してクローンが
+           途中で消え、到着ハムが隠れたまま残る事故になる）。
+           出る側も行き先側と対の逐次式にする：
+           ・移動組はひとかたまりでは出ない。先頭のハムが先頭位置から通路へ
+             出たら、レーンに残っている全員（後続の移動組＋残るハム）が
+             1匹分左（入口側）へスライドして詰め、次が先頭位置から出る。
+             これを移動組が全員出るまで繰り返す
+           ・残るハムは render 時点で最終配置（左詰め）に描かれているため、
+             まず右へ匹数分ずらして元の位置に戻し、出発のたびに1匹分ずつ
+             左へスライドさせる。出終わった時点でちょうど左詰めの最終配置に
+             一致する（行き先の既存ハムの押し込みと同じ仕組みの裏返し）
+           ・通路移動は出たハムから順に始め、出発の逐次化と重ねる
+             （パイプライン状）。ただし左スライドが見て取れるよう、スライド
+             区間はスロット幅÷上限速度で確保する
+           ・レーン内（スライド中・出発中）は従来どおり入口（左）を向いた
+             横向きのまま */
+        var MAX_PX_PER_MS = 0.3; // 300px/秒
+        var CORRIDOR_MIN_MS = 500;
+        var SIDE_BASE_MS = 272;
+        var TURN_STAGGER_MS = 40; // 振り向きは入った順に少しずつずらす
+        var SETTLE_TAIL_MS = 140; // 全員が止まってから振り向きを見せる余韻
+        var n = arrived.length;
+        // 到着スロット（左＝入口側の順にソート済み）。slotRects[0] が先頭位置
+        var slotRects = [];
+        for (var si = 0; si < n; si++) slotRects.push(arrived[si].getBoundingClientRect());
+        var headRect = slotRects[0];
+        // 通路での向きは行き先スロットの実際の上下で決める（両側モードでは
+        // レーン番号の大小と上下が一致しないため）
+        corridorView = (headRect.top - startRects[0].top) >= 0 ? "front" : "back";
+        // 1匹分のスロット幅（スライド量＝スロットのピッチ）。到着スロットが
+        // 複数あればその間隔、1匹だけなら既存ハム同士の間隔、それも無ければ
+        // ハム自身の幅から取る（レーン内は隙間なしのフレックス配置なので
+        // 幅＝ピッチだが、実測の間隔を優先して数pxのずれも出さない）
+        /* slotW は符号付き：右レーンでは奥方向＝+x で正、左レーンでは
+           奥方向＝−x で負になる（slotRects は通路に近い順なので、隣との差が
+           そのまま符号を持つ）。後段の押し込み・詰めの transform はこの符号で
+           左右どちらのレーンでも同じ式のまま正しく動く */
+        var slotW;
+        if (n >= 2) {
+          slotW = slotRects[1].left - slotRects[0].left;
+        } else if (existingHams.length >= 2) {
+          var exRects = existingHams.map(function (h) { return h.getBoundingClientRect(); });
+          exRects.sort(function (a, b) { return toLeft ? b.left - a.left : a.left - b.left; });
+          slotW = exRects[1].left - exRects[0].left;
+        } else {
+          slotW = headRect.width * (toLeft ? -1 : 1);
+        }
+        var jobs = [];
+        var existAnims = [];
+        var srcAnims = [];
+        var totalAll = 0;
+        try {
+          /* 全匹のタイムラインを先に計算する（絶対時刻）。
+             plans[i] = i番目に入るハム（移動元の先頭から順）の
+             出発遅延・各区間時間・先頭への着地時刻 */
+          // 移動元レーンに残るハム（移動組ではないもの）。render 時点では
+          // 移動後の左詰め配置で描かれているので、後段で transform により
+          // 元の位置へ戻し、出発のたびに1匹分ずつ左へ詰めさせる
+          var srcRemainEls = laneEls[from] ? Array.prototype.slice.call(laneEls[from].querySelectorAll(".ham")).filter(function (h) {
+            return !h.classList.contains("ghost");
+          }) : [];
+          // 移動元側のスロットピッチ（左スライド量）。移動組が複数なら
+          // その間隔、1匹だけなら残るハム同士の間隔、それも無ければ幅
+          var slotWsrc;
+          if (n >= 2) {
+            slotWsrc = startRects[1].left - startRects[0].left;
+          } else if (srcRemainEls.length >= 2) {
+            var srRects = srcRemainEls.map(function (h) { return h.getBoundingClientRect(); });
+            srRects.sort(function (a, b) { return fromLeft ? b.left - a.left : a.left - b.left; });
+            slotWsrc = srRects[1].left - srRects[0].left;
+          } else {
+            slotWsrc = startRects[0].width * (fromLeft ? -1 : 1);
+          }
+          // 左スライド1回分の時間（スロット幅÷上限速度。見て取れる下限も確保）
+          var slideDur = Math.min(320, Math.max(140, Math.abs(slotWsrc) / MAX_PX_PER_MS));
+          // 出発は全員が先頭位置（startRects[0]）から行うので、出発区間の
+          // 距離・時間は先頭のハム基準で全員共通
+          var dOutHead = Math.max(SIDE_BASE_MS, Math.abs(corridorCx - startRects[0].width / 2 - startRects[0].left) / MAX_PX_PER_MS);
+          var plans = [];
+          var cursor = 0; // 次の出発が始まれる時刻（前の出発＋左スライドの完了時刻）
+          for (var i = 0; i < n; i++) {
+            var sr = startRects[i];
+            var dxC = corridorCx - sr.width / 2 - sr.left;
+            var dyEnd = headRect.top - sr.top;
+            var dxHead = headRect.left - sr.left;
+            // 通路区間の実際の移動量はホップ分（-7px）を含めた dyEnd+7 なので、その距離で時間を決める
+            var dCorridor = Math.max(CORRIDOR_MIN_MS, Math.abs(dyEnd + 7) / MAX_PX_PER_MS);
+            // 入場の距離は「通路中央→先頭位置」まで（最終位置ではない。残りはスライドで進む）
+            var dIn = Math.max(SIDE_BASE_MS, Math.abs(dxHead - dxC) / MAX_PX_PER_MS);
+            // 出発の逐次化：先頭が出たら残り全員が1匹分左へ詰め（slideStart〜
+            // slideEnd）、詰め終わってから次が先頭位置を出発する。
+            // 通路移動は出発したハムから順に始め、逐次化と重ねる（パイプライン）
+            var departStart = cursor;
+            var departEnd = departStart + dOutHead;
+            var slideStart = departEnd;
+            var slideEnd = slideStart + slideDur;
+            var corridorEnd = departEnd + dCorridor;
+            // 入場の逐次化：前のハムが先頭に着くまでは次の入場を始めない
+            // （通路に先に着いた場合は通路出口で待つ）
+            var entryStart = i === 0 ? corridorEnd : Math.max(corridorEnd, plans[i - 1].land);
+            plans.push({
+              sr: sr, ir: (startImgRects && startImgRects[i]) || sr,
+              dxC: dxC, dyEnd: dyEnd, dxHead: dxHead,
+              dOut: dOutHead, dCorridor: dCorridor, dIn: dIn, delay: 0,
+              departStart: departStart, departEnd: departEnd,
+              slideStart: slideStart, slideEnd: slideEnd,
+              corridorEnd: corridorEnd, entryStart: entryStart,
+              land: entryStart + dIn
+            });
+            cursor = slideEnd;
+          }
+          // 最後のハムが先頭に着いた時点で全員の最終位置が確定する
+          var settleStart = plans[n - 1].land;
+          totalAll = settleStart + (n - 1) * TURN_STAGGER_MS + SETTLE_TAIL_MS;
+          for (var k = 0; k < n; k++) {
+            var p = plans[k];
+            var clone = buildClone(+moveType);
+            /* クローン枠は静止表示の img 実測矩形（p.ir）で作る：全区間を通して
+               静止表示と同一サイズになる。キーフレームの移動量は従来どおり
+               .ham 枠同士の差（p.sr 基準）で組まれているが、img 枠は .ham 枠の
+               中央に同寸で乗る（はみ出し量は移動元・行き先で同じ）ため、
+               枠基準の移動量をそのまま使っても開始位置・通路中央・着地位置は
+               静止表示の img 枠と一致する */
+            clone.style.left = p.ir.left + "px";
+            clone.style.top = p.ir.top + "px";
+            clone.style.width = p.ir.width + "px";
+            clone.style.height = p.ir.height + "px";
+            // 通路レイヤー（俯瞰視点）だけは自然比率＋通路基準のサイズに直す
+            fitDiagLayers(clone, +moveType, p.ir.width, p.ir.height, corRect.width);
+            document.body.appendChild(clone);
+            liveClones.push(clone);
+            /* キーフレーム列（全クローン共通の絶対時刻で組む）：
+               （先行するハムが出るたびに1匹分ずつ左へスライドして先頭へ詰める）
+               →先頭位置から出発→通路入口→通路出口→（必要なら入場待ち）
+               →先頭に着地→（後続が入るたびに1匹分ずつ奥へスライド）→最終位置で静止 */
+            var frames = [];
+            function kf(absTime, x, y, easing, rot) {
+              /* rot は通路区間の体の揺れ用。全キーフレームに rotate を含めて
+                 transform の関数の並びを揃え、補間が崩れないようにする
+                 （通路以外は 0deg で、見た目・位置は従来どおり） */
+              var f = { transform: "translate(" + x + "px, " + y + "px) rotate(" + (rot || 0) + "deg)", offset: Math.min(1, Math.max(0, absTime / totalAll)) };
+              if (easing) f.easing = easing;
+              frames.push(f);
+            }
+            kf(0, 0, 0, "ease-out");
+            for (var s2 = 0; s2 < k; s2++) {
+              // s2番目のハムが出た後の左スライドで1匹分ずつ先頭側へ詰める
+              kf(plans[s2].slideStart, startRects[k - s2].left - p.sr.left, 0, "linear");
+              kf(plans[s2].slideEnd, startRects[k - s2 - 1].left - p.sr.left, 0, "linear");
+            }
+            kf(p.departStart, startRects[0].left - p.sr.left, 0, "ease-out");
+            kf(p.departEnd, p.dxC, -7, "linear");
+            /* 通路区間だけ「とっとこ」歩みにする（出発・入場・スライドは従来どおり）：
+               等速で滑らせず、区間を1歩≈100ms（毎秒約10歩）で等分し、
+               ・各歩は前半75%でさっと前進し、後半25%はその場で一瞬溜める
+               ・前進の中間で2.5pxだけ上に跳ねる（歩みに同期した小さな弾み）
+               ・体は1歩ごとに ±1.5° 交互に傾き、溜めの間に 0° へ戻る
+               中間キーフレームはすべて departEnd〜corridorEnd の内側に置くので、
+               通路区間の所要時間・総時間 totalAll・終了判定は従来と変わらない。
+               弾みは最大でも上に2.5pxなので、通路の上下端や隣レーンへ
+               大きくはみ出すこともない */
+            var corrSteps = Math.max(3, Math.round(p.dCorridor / 100));
+            var corrStepMs = p.dCorridor / corrSteps;
+            var corrFromY = -7;
+            var corrDistY = p.dyEnd - corrFromY;
+            for (var cs = 1; cs <= corrSteps; cs++) {
+              var csStart = p.departEnd + (cs - 1) * corrStepMs;
+              var csAdvEnd = csStart + corrStepMs * 0.75;
+              var csY0 = corrFromY + corrDistY * (cs - 1) / corrSteps;
+              var csY1 = corrFromY + corrDistY * cs / corrSteps;
+              var csRot = (cs % 2 === 1) ? 1.5 : -1.5;
+              kf((csStart + csAdvEnd) / 2, p.dxC, (csY0 + csY1) / 2 - 2.5, "linear", csRot);
+              kf(csAdvEnd, p.dxC, csY1, "linear", csRot);
+              if (cs < corrSteps) kf(csStart + corrStepMs, p.dxC, csY1, "linear", 0);
+            }
+            kf(p.corridorEnd, p.dxC, p.dyEnd, "ease-in-out");
+            if (p.entryStart > p.corridorEnd) kf(p.entryStart, p.dxC, p.dyEnd);
+            kf(p.land, p.dxHead, p.dyEnd);
+            for (var j = k + 1; j < n; j++) {
+              // j番目のハムが先頭へ進入する動きと同時に、それまでに入った
+              // 全員が1匹分奥へスライドして先頭を空ける（進入区間と同じ
+              // 時間窓で動くので、入るハムに押し込まれる見た目になる）
+              kf(plans[j].land - plans[j].dIn, slotRects[j - 1 - k].left - p.sr.left, p.dyEnd);
+              kf(plans[j].land, slotRects[j - k].left - p.sr.left, p.dyEnd);
+            }
+            kf(totalAll, slotRects[n - 1 - k].left - p.sr.left, p.dyEnd);
+            var anim = clone.animate(frames, { duration: totalAll, easing: "linear", fill: "both" });
+            jobs.push({
+              clone: clone, anim: anim, delay: 0,
+              corrStart: p.departEnd, corrEnd: p.corridorEnd,
+              stepMs: p.dCorridor / corrSteps, // 通路の1歩分の時間（鳴き声の同期用）
+              turnLocal: settleStart + k * TURN_STAGGER_MS
+            });
+          }
+          /* 行き先の既存ハムの押し込み：最終配置で描かれている既存ハムを
+             まず入口側へ count 匹分ずらして元の位置に戻す（出発〜通路移動の
+             間はその位置に留まる）。その後、各ハムの入場窓
+             （land − dIn 〜 land）に合わせて1匹分ずつ奥へスライドさせる。
+             窓は入ってくるハムの進入区間・既に入ったクローンのスライドと
+             同じなので、全員がひとかたまりで押し込まれて見える。
+             所要時間は totalAll を共有し、cleanup が一括で止める */
+          if (existingHams.length) {
+            existingHams.forEach(function (eh) {
+              var eframes = [];
+              function ekf(absTime, slots) {
+                eframes.push({
+                  transform: "translateX(" + (-slots * slotW) + "px)",
+                  offset: Math.min(1, Math.max(0, absTime / totalAll))
+                });
+              }
+              ekf(0, n);
+              for (var j2 = 0; j2 < n; j2++) {
+                ekf(plans[j2].land - plans[j2].dIn, n - j2);
+                ekf(plans[j2].land, n - 1 - j2);
+              }
+              ekf(totalAll, 0);
+              existAnims.push(eh.animate(eframes, { duration: totalAll, easing: "linear", fill: "both" }));
+            });
+          }
+          /* 移動元に残るハムの左詰め：最終配置（左詰め）で描かれている残り
+             ハムをまず右へ匹数分ずらして元の位置に戻し、先頭が出るたびに
+             （各ハムの slideStart〜slideEnd の窓で）1匹分ずつ左へスライド
+             させる。全員出終わった時点でオフセットは0＝左詰めの最終配置に
+             一致する。所要時間は totalAll を共有し、cleanup が一括で止める */
+          if (srcRemainEls.length) {
+            srcRemainEls.forEach(function (sh) {
+              var sframes = [];
+              function skf(absTime, slots) {
+                sframes.push({
+                  transform: "translateX(" + (slots * slotWsrc) + "px)",
+                  offset: Math.min(1, Math.max(0, absTime / totalAll))
+                });
+              }
+              skf(0, n);
+              for (var j3 = 0; j3 < n; j3++) {
+                skf(plans[j3].slideStart, n - j3);
+                skf(plans[j3].slideEnd, n - 1 - j3);
+              }
+              skf(totalAll, 0);
+              srcAnims.push(sh.animate(sframes, { duration: totalAll, easing: "linear", fill: "both" }));
+            });
+          }
+        } catch (e) {
+          // 生成途中で例外が出ても、隠した到着ハムと入力ロックは必ず復帰させる
+          jobs.forEach(function (j) { if (j.clone.parentNode) j.clone.parentNode.removeChild(j.clone); });
+          liveClones = liveClones.filter(function (c) {
+            return jobs.every(function (j) { return j.clone !== c; });
+          });
+          state.animating = false;
+          finishMove();
+          return;
+        }
+        /* 復帰処理は冪等な cleanup 1本に統一する。rAFループ／終了Promise／
+           フォールバック（totalAll 共有）のどれから呼ばれても一度だけ実行され、
+           どの経路でも必ず「クローン除去→ロック解除→再描画」が完結する */
+        var cleaned = false;
+        var rafId = null;
+        var fallbackId = null;
+        var walkPuiNext = -1; // 通路の鳴き声：次に鳴らしてよい時刻（アニメーション時計）
+        function cleanup() {
+          if (cleaned) return;
+          cleaned = true;
+          if (rafId !== null) cancelAnimationFrame(rafId);
+          if (fallbackId !== null) clearTimeout(fallbackId);
+          jobs.forEach(function (j) {
+            try { j.anim.cancel(); } catch (e) { /* 既に終わっている場合は無視 */ }
+            if (j.clone.parentNode) j.clone.parentNode.removeChild(j.clone);
+          });
+          // 既存ハムの押し込みアニメーションも一緒に止める（盤面は直後の
+          // finishMove の render で最終配置に描き直される）
+          existAnims.forEach(function (a) { try { a.cancel(); } catch (e) { /* 既に終わっている場合は無視 */ } });
+          // 移動元の残りハムの左詰めアニメーションも一緒に止める（盤面は
+          // finishMove の render で最終配置に描き直される）
+          srcAnims.forEach(function (a) { try { a.cancel(); } catch (e) { /* 既に終わっている場合は無視 */ } });
+          // 保証のための二重化：今回 transform を付けた静止ハム要素そのものに
+          // 紐づく WAAPI 効果は、残らず全て打ち切る（対象は今回の要素だけで、
+          // 別の進行中アニメーションの要素には触れない）。これにより、どの
+          // 終了経路でもアニメーション由来の transform が静止DOMに残らない
+          [existAnims, srcAnims].forEach(function (list) {
+            list.forEach(function (a) {
+              var t = a.effect && a.effect.target;
+              if (t && t.getAnimations) t.getAnimations().forEach(function (x) { try { x.cancel(); } catch (e) { /* 既に終わっている場合は無視 */ } });
+            });
+          });
+          liveClones = liveClones.filter(function (c) {
+            return jobs.every(function (j) { return j.clone !== c; });
+          });
+          if (seq === animSeq) {
+            state.animating = false;
+            finishMove();
+          }
+        }
+        /* 向き切替は各アニメーション自身の時計（currentTime）に毎フレーム
+           同期させる。独立した setTimeout で切り替えると、メインスレッドの
+           詰まりやタイマー抑制でアニメーションと切り替えがずれてしまう */
+        function frame() {
+          if (cleaned) return;
+          var allDone = true;
+          for (var n = 0; n < jobs.length; n++) {
+            var j = jobs[n];
+            if (j.anim.playState !== "finished") allDone = false;
+            var t = (j.anim.currentTime || 0) - j.delay;
+            // レーン内で左へ詰める間と出る間は入口向き（横向き）、通路では
+            // まっすぐ前方／まっすぐ後方、入場中（進入＋スライド）は奥向き、最終位置に
+            // 着いて止まってから入口（通路）向きに振り向く
+            setCloneView(j.clone, t < j.corrStart ? exitView : (t < j.corrEnd ? corridorView : (t < j.turnLocal ? entryView : finalView)));
+          }
+          /* 鳴き声（通路区間のみ）：いずれかのハムが通路にいる間だけ、
+             歩み（1歩＝stepMs）の2歩に1回ほどの間隔でぷいっと鳴らす。
+             判定は全ジョブ共通のアニメーション時計で行うので、複数匹が
+             通路に重なっても二重には鳴らない。出発・入場区間では鳴らさず、
+             cleanup でこのループ自体が止まるため鳴き声も確実に止まる
+             （打ち切られた古いアニメーションでは世代チェックで鳴らさない） */
+          if (seq === animSeq && prefs.sound) {
+            for (var w = 0; w < jobs.length; w++) {
+              var jw = jobs[w];
+              var tw = (jw.anim.currentTime || 0) - jw.delay;
+              if (tw >= jw.corrStart && tw <= jw.corrEnd) {
+                if (tw >= walkPuiNext) {
+                  playWalkPui();
+                  walkPuiNext = tw + (jw.stepMs || 100) * 2;
+                }
+                break;
+              }
+            }
+          }
+          if (allDone) { cleanup(); return; }
+          rafId = requestAnimationFrame(frame);
+        }
+        rafId = requestAnimationFrame(frame);
+        Promise.all(jobs.map(function (j) { return j.anim.finished; })).then(cleanup, cleanup);
+        fallbackId = setTimeout(cleanup, totalAll + 400);
+      }
+
+      function finishMove() {
+        // 予約は render の前に取り出してクリアする：queued が残ったまま
+        // render すると破棄ケースでもハイライトが新しい盤面に付いてしまう
+        var qs = state.queuedSelect;
+        var qd = state.queuedDest;
+        clearQueue();
+        render();
+        if (checkWon()) { onWin(); return; }
+        // 予約の適用は cleanup 後にここで一度だけ（cleanup は冪等で finishMove は1回だけ呼ばれる経路を維持）
+        try { applyQueuedAfterMove(qs, qd); } catch (e) { clearQueue(); state.selected = -1; render(); }
+      }
+
+      function onWin() {
+        state.won = true;
+        stopTimer();
+        render();
+        // クリア画面の表示と Stats 記録は、ここで確定した同じ値（難易度・手数・時間）を使う
+        var finalDiff = state.diff;
+        var finalMoves = state.moves;
+        var finalTimeMs = currentElapsed();
+        document.getElementById("clearDiff").textContent = diffs()[finalDiff].label;
+        document.getElementById("clearMoves").textContent = finalMoves;
+        document.getElementById("clearTime").textContent = fmtTime(finalTimeMs);
+        if (!state.clearRecorded) {
+          state.clearRecorded = true;
+          recordClear(finalDiff, finalMoves, finalTimeMs);
+        }
+        /* クリア時のファンファーレ（ぷいぷい合唱）はクリアダイアログ表示と
+           同じタイミングで1回だけ鳴らす。二重発火は cheerPlayed で防ぐ */
+        if (!state.cheerPlayed) {
+          state.cheerPlayed = true;
+          playPuiCheer();
+        }
+        overlay.classList.add("show");
+        syncIdleBreathing(); // クリアダイアログ表示中は待機アニメを止める
+        launchConfetti();
+      }
+
+      function newGame(diffKey) {
+        // 飛行中のクローンが残っていたら先に打ち切る（通常は各ボタンの
+        // アニメーション中ガードでここには来ない。二重の保険）
+        cancelLiveAnimation();
+        state.diff = diffKey;
+        // 現在のモード・難易度を保持する（次回も同じ条件で始まる）
+        if (state.mode === "dual") prefs.diffDual = diffKey; else prefs.diffLong = diffKey;
+        prefs.mode = state.mode;
+        savePrefs();
+        var c = cfg();
+        boardEl.classList.toggle("dual-mode", state.mode === "dual");
+        boardEl.style.setProperty("--cap", c.cap);
+        // 高さ計算用のレーン数：ロングは全レーン数、両側は左右のうち多い方
+        var totalLanes = c.types + c.empties;
+        boardEl.style.setProperty("--lane-count", state.mode === "dual" ? Math.max(c.left, totalLanes - c.left) : totalLanes);
+        /* ロゴにモード名は出さない（モードは切替セグメント側で示す） */
+        document.getElementById("logoName").textContent = "モルならべ";
+        document.getElementById("logoSub").textContent = "MORU NARABE";
+        document.querySelectorAll(".mode-switch button").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-mode") === state.mode ? "true" : "false");
+        });
+        state.cages = generateCages(diffKey);
+        state.initial = state.cages.slice();
+        state.selected = -1;
+        state.history = [];
+        state.moves = 0;
+        state.won = false;
+        state.clearRecorded = false;
+        state.cheerPlayed = false;
+        state.playCounted = false; // プレイ回数はここでは数えない。最初の1手を実際に動かした時点で1回だけ数える
+        state.animating = false;
+        clearHint();
+        resetTimer();
+        overlay.classList.remove("show");
+        document.querySelectorAll(".difficulty button").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-diff") === diffKey ? "true" : "false");
+        });
+        render();
+      }
+
+      /* ===== 操作ボタン ===== */
+      undoBtn.addEventListener("click", function () {
+        if (state.history.length === 0 || state.won || state.animating) return;
+        clearQueue();
+        state.cages = state.history.pop();
+        state.moves--;
+        state.selected = -1;
+        clearHint();
+        render();
+      });
+      document.getElementById("hintBtn").addEventListener("click", function () {
+        if (state.won || state.animating) return;
+        ensureTimer();
+        clearHint();
+        state.selected = -1;
+        var res = solvePathStr(state.cages, cfg().cap, cfg().types);
+        if (res.path && res.path.length) {
+          var mv = res.path[0];
+          recordHint(state.diff);
+          state.hintFrom = mv[0];
+          state.hintTo = mv[1];
+          render();
+          hintTimer = setTimeout(function () { clearHint(); render(); }, 1750);
+        } else if (res.exhausted) {
+          // 解法が存在しない状態：推測のヒントは出さず、揃えられないことと戻り方を伝える
+          showToast("ここからは揃えられません。1手戻るか、リスタートしてみてください", 3200);
+          render();
+        } else {
+          showToast("計算に時間がかかっています。1手戻るか、もう一度ヒントを押してみてください", 3200);
+          render();
+        }
+      });
+      document.getElementById("restartBtn").addEventListener("click", function () {
+        if (state.animating) return;
+        clearQueue();
+        state.cages = state.initial.slice();
+        state.selected = -1;
+        state.history = [];
+        state.moves = 0;
+        state.won = false;
+        state.clearRecorded = false; // リスタートは新しいプレイには数えない。playCounted は引き継ぐ
+        state.cheerPlayed = false;
+        clearHint();
+        resetTimer();
+        overlay.classList.remove("show");
+        render();
+      });
+      document.getElementById("newBtn").addEventListener("click", function () {
+        if (state.animating) return; // 移動アニメーション中は入力をロックする
+        newGame(state.diff);
+      });
+      document.getElementById("nextBtn").addEventListener("click", function () {
+        if (state.animating) return;
+        newGame(state.diff);
+      });
+      /* クリアダイアログ：外側タップで閉じる（内側では閉じない）。記録は onWin で済んでいるので触らない */
+      overlay.addEventListener("click", function (e) {
+        if (e.target === overlay) { overlay.classList.remove("show"); syncIdleBreathing(); }
+      });
+      document.querySelectorAll(".difficulty button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (state.animating) return; // 移動アニメーション中は入力をロックする
+          newGame(b.getAttribute("data-diff"));
+        });
+      });
+      /* モード切替：切り替えたらそのモードの新しい問題を開始する。
+         難易度はモードごとに保持したものを復元する（未保持なら現在の難易度名を引き継ぐ） */
+      document.querySelectorAll(".mode-switch button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (state.animating) return; // 移動アニメーション中は入力をロックする
+          var m = b.getAttribute("data-mode");
+          if (m === state.mode) return;
+          if (state.mode === "dual") prefs.diffDual = state.diff; else prefs.diffLong = state.diff;
+          state.mode = m;
+          prefs.mode = m;
+          savePrefs();
+          statsData = statsByMode[m];
+          var d = (m === "dual" ? prefs.diffDual : prefs.diffLong) || state.diff;
+          newGame(d);
+        });
+      });
+
+      /* ===== 鳴き声のオン／オフ（設定は prefs に保存される） ===== */
+      var soundBtn = document.getElementById("soundBtn");
+      function syncSoundBtn() {
+        // オフ時は 🔊 の上に 🚫 を重ねる（.off で .snd-ban が表示される）
+        soundBtn.classList.toggle("off", !prefs.sound);
+        soundBtn.setAttribute("aria-pressed", prefs.sound ? "true" : "false");
+      }
+      soundBtn.addEventListener("click", function () {
+        prefs.sound = !prefs.sound;
+        savePrefs();
+        syncSoundBtn();
+        // オンに戻した時は確認として1回だけ鳴らす（このタップ自体が
+        // ユーザー操作なので AudioContext をここで起こせる）
+        if (prefs.sound) { ensureAudio(); puiOnce(0, 1500, 0.12); }
+      });
+      syncSoundBtn();
+
+      /* ===== 紙吹雪（約2秒） ===== */
+      function launchConfetti() {
+        var canvas = document.getElementById("confetti");
+        var ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        canvas.style.display = "block";
+        var colors = TYPES.map(function (t) { return t.pal.b; }).concat(["#d9a441", "#f2d06b"]);
+        var pieces = [];
+        for (var i = 0; i < 150; i++) {
+          pieces.push({
+            x: Math.random() * canvas.width,
+            y: -20 - Math.random() * canvas.height * 0.35,
+            w: 6 + Math.random() * 6,
+            h: 8 + Math.random() * 8,
+            vy: 130 + Math.random() * 190,
+            vx: -45 + Math.random() * 90,
+            rot: Math.random() * Math.PI,
+            vr: -4 + Math.random() * 8,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            circle: Math.random() < 0.3
+          });
+        }
+        var start = performance.now();
+        var last = start;
+        var DURATION = 2100;
+        function frame(now) {
+          var dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          var elapsed = now - start;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          var fade = elapsed > DURATION - 450 ? Math.max(0, (DURATION - elapsed) / 450) : 1;
+          pieces.forEach(function (p) {
+            p.y += p.vy * dt;
+            p.x += p.vx * dt + Math.sin((now / 300) + p.rot) * 0.6;
+            p.rot += p.vr * dt;
+            ctx.save();
+            ctx.globalAlpha = fade;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            if (p.circle) {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            }
+            ctx.restore();
+          });
+          if (elapsed < DURATION) {
+            requestAnimationFrame(frame);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            canvas.style.display = "none";
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+
+      /* ===== Stats画面 ===== */
+      var gameView = document.getElementById("gameView");
+      var statsView = document.getElementById("statsView");
+      var resetOverlay = document.getElementById("resetOverlay");
+      function kvRow(k, v) {
+        return '<div class="kv"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
+      }
+      function renderStats() {
+        document.getElementById("statsTitle").textContent = "📊 Stats（" + (state.mode === "dual" ? "両側" : "ロング") + "）";
+        var totP = 0, totC = 0, totH = 0;
+        var html = "";
+        ["easy", "normal", "hard"].forEach(function (k) {
+          var s = statsData[k];
+          totP += s.plays; totC += s.clears; totH += s.hints;
+          var rate = s.plays > 0 ? Math.round(s.clears / s.plays * 100) + "%" : "—";
+          var avgTime = s.clears > 0 ? fmtTime(Math.round(s.totalTimeMs / s.clears)) : "—";
+          var bestTime = s.clears > 0 ? fmtTime(s.bestTimeMs) : "—";
+          var avgMoves = s.clears > 0 ? (Math.round(s.totalMoves / s.clears * 10) / 10) : "—";
+          var bestMoves = s.clears > 0 ? s.bestMoves : "—";
+          html += '<div class="level-card"><h3>' + diffs()[k].label + '</h3>'
+            + kvRow("プレイ回数", s.plays + "回")
+            + kvRow("クリア回数", s.clears + "回")
+            + kvRow("クリア率", rate)
+            + kvRow("平均クリア時間", avgTime)
+            + kvRow("最短クリア時間", bestTime)
+            + kvRow("平均手数", avgMoves === "—" ? "—" : avgMoves + "手")
+            + kvRow("最少手数", bestMoves === "—" ? "—" : bestMoves + "手")
+            + kvRow("ヒント使用回数", s.hints + "回")
+            + '</div>';
+        });
+        document.getElementById("sumPlays").textContent = totP + "回";
+        document.getElementById("sumClears").textContent = totC + "回";
+        document.getElementById("sumHints").textContent = totH + "回";
+        document.getElementById("levelCards").innerHTML = html;
+      }
+      document.getElementById("statsBtn").addEventListener("click", function () {
+        if (state.animating) return; // 飛行中クローンが Stats 画面に残らないように
+        renderStats();
+        gameView.style.display = "none";
+        statsView.classList.add("show");
+      });
+      document.getElementById("statsBackBtn").addEventListener("click", function () {
+        statsView.classList.remove("show");
+        gameView.style.display = "";
+      });
+      document.getElementById("statsResetBtn").addEventListener("click", function () {
+        document.getElementById("resetSub").textContent = "（" + (state.mode === "dual" ? "両側" : "ロング") + "モード）全レベルのプレイ・クリア記録が消えます。この操作は取り消せません。";
+        resetOverlay.classList.add("show");
+      });
+      document.getElementById("resetCancelBtn").addEventListener("click", function () {
+        resetOverlay.classList.remove("show");
+      });
+      document.getElementById("resetConfirmBtn").addEventListener("click", function () {
+        statsByMode[state.mode] = blankStats();
+        statsData = statsByMode[state.mode];
+        saveStats();
+        renderStats();
+        showToast("記録をリセットしました");
+      });
+
+      /* ===== モル一覧画面（ゲームで実際に使っているスプライトをそのまま並べる。
+         種類名・ファイル名は TYPES／HAM_FILES から引くので、本体と常に一致する。
+         長毛三毛（cheek）も正式な種類として全3方向ぶん並ぶ ===== */
+      var galleryView = document.getElementById("galleryView");
+      var GALLERY_VIEWS = [
+        { key: "side", label: "横" },
+        { key: "front", label: "まっすぐ前方" },
+        { key: "back", label: "まっすぐ後方" }
+      ];
+      function renderGallery() {
+        var html = '<div class="g-head g-name">種類</div>';
+        GALLERY_VIEWS.forEach(function (v) {
+          html += '<div class="g-head">' + v.label + '</div>';
+        });
+        TYPES.forEach(function (t, i) {
+          html += '<div class="g-name">' + t.name + '</div>';
+          GALLERY_VIEWS.forEach(function (v) {
+            html += '<div class="g-img"><img src="assets/ham-' + HAM_FILES[i] + '-' + v.key + '.png" alt="' + t.name + '（' + v.label + '）" draggable="false"></div>';
+          });
+        });
+        document.getElementById("galleryGrid").innerHTML = html;
+      }
+      document.getElementById("galleryBtn").addEventListener("click", function () {
+        renderGallery();
+        galleryView.scrollTop = 0;
+        galleryView.classList.add("show");
+      });
+      document.getElementById("galleryBackBtn").addEventListener("click", function () {
+        galleryView.classList.remove("show");
+      });
+
+      newGame(state.diff);
+    </script>
+  </body>
+</html>
