@@ -241,6 +241,26 @@
         flex: none;
       }
       .board.dual-mode .run .ham { flex: none; width: var(--ham-pitch); }
+      /* ロングモードもモルを大きく見せ、間隔を詰める（両側モードの
+         重なり具合に近づける）：表示幅はスロット幅の1.35倍、中心間隔
+         （ピッチ）は0.90倍、表示高も同じ倍率（0.54×1.35≒0.73）で広げて
+         縦横比を保つ。満杯時の見た目の総幅は、画像が枠の中央に置かれる
+         前提で (cap−1)×ピッチ＋(ピッチ＋表示幅)/2 ＝ cap 8で約7.4
+         スロット分／cap 10で約9.2スロット分となり、レーン幅
+         （capスロット分）の中に収まる。重ね順・移動クローンの実測は
+         両側モードと同じ仕組み（makeHam の z-index／img 実測）が効く */
+      .board:not(.dual-mode) {
+        --ham-w: calc(var(--slot-w) * 1.35);
+        --ham-pitch: calc(var(--slot-w) * 0.90);
+        --ham-h: min(calc(var(--slot-w) * 0.73), calc((100dvh - 200px) / var(--lane-count, 5)));
+      }
+      .board:not(.dual-mode) .ham { width: var(--ham-pitch); }
+      .board:not(.dual-mode) .ham img {
+        width: var(--ham-w);
+        max-width: none;
+        flex: none;
+      }
+      .board:not(.dual-mode) .run .ham { flex: none; width: var(--ham-pitch); }
       /* ロングモードでは左サイド置き場を使わない */
       .board:not(.dual-mode) .side-left { display: none; }
       .corridor {
@@ -334,70 +354,115 @@
       .lane.on-left .run { flex-direction: row-reverse; }
       .lane.on-left .badge { left: auto; right: 6px; }
 
-      /* ===== 両側モード専用：レーンは「板の上」（ハムハウスにしない） =====
+      /* ===== 両モード共通：レーンは「板の上」（ハムハウスにしない） =====
          壁・屋根・木枠・内装（クリームの内側・ドット柄・奥の板壁）をすべて
          無くし、ページの地の上に木の板だけを敷いてモルを立たせる。
-         ・板の位置と高さは従来の床帯と完全に同一（レーン下端から上に
-           15px〜1pxの14px帯）にし、モルの足元・レーン高・移動アニメーション
-           の実測基準は従来と一切変えない。上枠（5px）が無くなる分は
-           padding-top を 4px→9px にして補い、盤面内の位置も維持する。
-         ・板は従来どおり「レーン背景レイヤー（本線）＋ .floor 要素（予備）」
-           の二重描き。脚と影だけは .floor の疑似要素で板の下へ描く
+         ・板の帯の位置と総高は従来と同一（レーン下端から上に15px〜1pxの
+           14px帯）で、レーン高も変えない。帯の中身だけを奥行きのある
+           3段に組み替える：上面8px（明るい木＝従来の上面色。従来の5pxから
+           約1.7倍に深化）／前面4px（従来の前面の茶）／下面の暗い帯2px。
+         ・上面は平行四辺形にする：外側の端（通路と反対側の端）では、
+           上面の奥の縁が7px内側から始まり、前面の縁に向けて斜めに広がる
+           斜めカットを入れる。カット面は上面と同じ色のまま（暗い端面や
+           凹みの影は付けない）。手前側の層（本体＋斜めの三角）と前面・
+           下面の層を別レイヤーに分け、三角はグラデーションの硬い境界で
+           描くので、色はすべて CSS 変数のまま（ダークモードにも追随する）。
+         ・脚は付けない。板の下には .floor の疑似要素で柔らかい影だけを落とす
            （レーンの下端より下にはみ出すが、レーン間には余白があるため
            隣のレーンには重ならない）。
+         ・板は従来どおり「レーン背景レイヤー（本線）＋ .floor 要素（予備）」
+           の二重描きで、両者に同じ層構成・同じ寸法を持たせる。
+         ・モルの足元は上面の上に置く：.hamrow を 7px 下へずらし（下記
+           .board .hamrow 参照）、足元が板の上面の内側（前面の縁より
+           上面の深さの約1/3＝約3px上）に来るようにする。レイアウト寸法
+           （レーン高・ハム表示サイズ）は一切変えず、実測で座標を取る
+           移動アニメーションは transform を含んだ実測矩形をそのまま
+           使うため、退出・通路・進入の位置は従来どおり一致する。
          ・選択の手がかりは従来どおり塊の持ち上げ＋輪郭影（板の上に落ちる）。
            枠線が無いので selected-lane／complete の border-color は
-           両側モードでは見た目に効かない（完成はバッジで示す） */
-      .board.dual-mode .lane {
+           見た目に効かない（完成はバッジで示す） */
+      .board .lane {
         border: none;
         padding-top: 9px;
         background-color: rgba(0, 0, 0, 0);
         background-image:
+          linear-gradient(var(--floor-light), var(--floor-light)),
+          linear-gradient(to top right, var(--floor-light) 50%, rgba(0, 0, 0, 0) 50%),
           repeating-linear-gradient(90deg, var(--floor-grain) 0, var(--floor-grain) 2px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0) 34px),
-          linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(100% - 15px), var(--floor-light) calc(100% - 15px), var(--floor-light) calc(100% - 10px), var(--floor) calc(100% - 10px), var(--floor) calc(100% - 4px), var(--floor-dark) calc(100% - 4px), var(--floor-dark) calc(100% - 1px), rgba(0, 0, 0, 0) calc(100% - 1px));
-        background-size: 100% 14px, 100% 100%;
-        background-position: 0 calc(100% - 1px), 0 0;
-        background-repeat: no-repeat, no-repeat;
+          linear-gradient(to bottom, var(--floor) 0, var(--floor) 4px, var(--floor-dark) 4px, var(--floor-dark) 6px);
+        background-size: calc(100% - 7px) 8px, 7px 8px, 100% 6px, 100% 6px;
+        background-position: 0 calc(100% - 7px), 100% calc(100% - 7px), 0 calc(100% - 1px), 0 calc(100% - 1px);
+        background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
         box-shadow: none;
+      }
+      /* 左レーン（両側モード）の板は鏡像：斜めカットは外側＝左端に入れ、
+         上面の本体層は通路側（右）へ寄せる。寸法・色は右レーンと同一 */
+      .board .lane.on-left {
+        background-image:
+          linear-gradient(var(--floor-light), var(--floor-light)),
+          linear-gradient(to bottom right, rgba(0, 0, 0, 0) 50%, var(--floor-light) 50%),
+          repeating-linear-gradient(90deg, var(--floor-grain) 0, var(--floor-grain) 2px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0) 34px),
+          linear-gradient(to bottom, var(--floor) 0, var(--floor) 4px, var(--floor-dark) 4px, var(--floor-dark) 6px);
+        background-size: calc(100% - 7px) 8px, 7px 8px, 100% 6px, 100% 6px;
+        background-position: 100% calc(100% - 7px), 0 calc(100% - 7px), 0 calc(100% - 1px), 0 calc(100% - 1px);
+        background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
       }
       /* ヒント／予約のハイライトは枠線なしでも従来どおり全面の色づけで示す
          （上の box-shadow:none が基本レーンの inset ハイライトを消すため、
-         状態クラス側を両側専用に引き直す） */
-      .board.dual-mode .lane.hint-from { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.14); }
-      .board.dual-mode .lane.hint-to { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.14); }
-      .board.dual-mode .lane.queued { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.20); }
-      .board.dual-mode .lane.queued-dest { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.20); }
-      /* 板（.floor 側の描き）：上面5pxは明るい木目、前面は濃い茶の厚み。
-         高さは背景レイヤー側の帯と揃えて14pxにする */
-      .board.dual-mode .floor {
+         状態クラス側を板用に引き直す） */
+      .board .lane.hint-from { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.14); }
+      .board .lane.hint-to { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.14); }
+      .board .lane.queued { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.20); }
+      .board .lane.queued-dest { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.20); }
+      /* 板（.floor 側の描き）：レーン背景レイヤーと同じ層構成・同じ寸法。
+         上面8px／前面4px／下面の暗い帯2pxで総高14pxは従来と同一。
+         斜めカットの三角の外側は地の色が見えなければならないので、
+         背景色は透明にしておく（ベース .floor の濃茶の地色が三角部分に
+         暗い端面として残らないように）。脚は付けない */
+      .board .floor {
         height: 14px;
         min-height: 14px;
+        background-color: rgba(0, 0, 0, 0);
         background-image:
+          linear-gradient(var(--floor-light), var(--floor-light)),
+          linear-gradient(to top right, var(--floor-light) 50%, rgba(0, 0, 0, 0) 50%),
           repeating-linear-gradient(90deg, var(--floor-grain) 0, var(--floor-grain) 2px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0) 34px),
-          linear-gradient(to bottom, var(--floor-light) 0, var(--floor-light) 5px, var(--floor) 5px, var(--floor) 11px, var(--floor-dark) 11px, var(--floor-dark) 14px);
+          linear-gradient(to bottom, var(--floor) 0, var(--floor) 4px, var(--floor-dark) 4px, var(--floor-dark) 6px);
+        background-size: calc(100% - 7px) 8px, 7px 8px, 100% 6px, 100% 6px;
+        background-position: 0 0, 100% 0, 0 100%, 0 100%;
+        background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
       }
-      /* 板の両端の下の小さな脚（支持ブロック） */
-      .board.dual-mode .floor::before {
+      /* 左レーンの .floor は鏡像（斜めカットは外側＝左端） */
+      .board .lane.on-left .floor {
+        background-image:
+          linear-gradient(var(--floor-light), var(--floor-light)),
+          linear-gradient(to bottom right, rgba(0, 0, 0, 0) 50%, var(--floor-light) 50%),
+          repeating-linear-gradient(90deg, var(--floor-grain) 0, var(--floor-grain) 2px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0) 34px),
+          linear-gradient(to bottom, var(--floor) 0, var(--floor) 4px, var(--floor-dark) 4px, var(--floor-dark) 6px);
+        background-position: 100% 0, 0 0, 0 100%, 0 100%;
+      }
+      /* 板の下に落ちる柔らかい影（板の直下に楕円でぼかす） */
+      .board .floor::after {
         content: "";
         position: absolute;
-        top: 100%;
-        left: 16px;
-        right: 16px;
-        height: 6px;
-        background-image: linear-gradient(to right, var(--floor-dark) 0, var(--floor-dark) 12px, rgba(0, 0, 0, 0) 12px, rgba(0, 0, 0, 0) calc(100% - 12px), var(--floor-dark) calc(100% - 12px), var(--floor-dark) 100%);
-        background-repeat: no-repeat;
-        z-index: 1;
-      }
-      /* 板の下に落ちる柔らかい影（脚の下端あたりに楕円でぼかす） */
-      .board.dual-mode .floor::after {
-        content: "";
-        position: absolute;
-        top: calc(100% + 4px);
+        top: calc(100% + 2px);
         left: 1%;
         right: 1%;
         height: 10px;
         background: radial-gradient(ellipse 50% 50% at 50% 50%, var(--board-shadow) 0, rgba(0, 0, 0, 0) 70%);
         z-index: -1;
+      }
+      /* モルの立つ位置：行全体を 7px 下へずらし、足元（行の下端）を
+         板の上面の内側に置く。ずらす前の足元は板の上面の2px上、
+         ずらした後は上面の奥の縁から5px内側＝前面の縁より約3px上
+         （上面の深さ8pxの約1/3）になる。レイアウト寸法は変えないので
+         レーン高・ハムの表示サイズは従来どおりで、移動アニメーションは
+         transform を含む実測矩形で座標を取るため位置ズレは出ない。
+         重ね順は板（.floor の z-index 2）より上にして、上面に乗った
+         足元が板の後ろに隠れないようにする */
+      .board .hamrow {
+        transform: translateY(7px);
+        z-index: 3;
       }
       /* 左レーンのハムは右（通路）を向く：横向き画像を左右反転して表示するだけ */
       .ham img.flip { transform: scaleX(-1); }
@@ -460,6 +525,9 @@
          内側の2層ラッパーにだけ変形を当てることで干渉を構造的に避ける。
          ・外層 .idle-g：②仕草と①の瞬き震え（WAAPI、transform-origin は体の下寄り）
          ・内層 .idle-b：①呼吸（CSSアニメ、transform-origin は足元）
+         ・さらに内側の .sit-wrap／.sit-top／.sit-bot：②仕草「座る」専用の
+           2分割セグメント（下記 .sit-top のコメント参照）。座っている間も
+           呼吸は .idle-b ごと続くので、座り姿勢のまま小さく揺れる
          画像の左右反転（.flip）は img 自身の transform なので、どちらの
          ラッパーとも競合しない */
       .idle-g, .idle-b {
@@ -485,8 +553,48 @@
       }
       @keyframes idleBreathe {
         from { transform: scaleY(1); }
-        to { transform: scaleY(1.03); }
+        to { transform: scaleY(1.07); }
       }
+      /* ===== 仕草「座る」用の2分割セグメント（.idle-b の内側） =====
+         単体デモ『モルすわりデモ』で承認された方式：上下とも「同じ大きさの
+         絵」を clip で切り出す2枚重ねにし、画素が完全に一致するので
+         継ぎ目・段差が出ない。圧縮率は40%固定。
+         ・上セグメント（.sit-top）：上2/3だけを表示（下端は継ぎ目消しの
+           ため 0.333% だけ余分に表示し、下セグメントの上に重ねる）
+         ・下セグメント（.sit-bot）：下1/3だけを表示し、下端固定で圧縮
+         座ると上は歪ませずにそのまま沈み（沈み量＝(1−0.4)×1/3＝高さの
+         20%）、下は高さ40%まで圧縮され、両者は約86.7%の位置で合う。
+         顔のある上2/3は一切潰れない。変形はこの2層へのクラス付け替え＋
+         トランジションだけで、呼吸（.idle-b）・仕草（.idle-g）・選択時の
+         ジタバタ（.ham）とは層が別なので競合しない。数値はすべて固定値で、
+         CSS変数もアニメーション・ショートハンドも使わない（iOS対策） */
+      .sit-wrap {
+        position: relative;
+        flex: none;
+        width: var(--ham-w, 100%);
+        height: 100%;
+      }
+      .sit-seg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .sit-seg img { width: 100%; height: 100%; }
+      .sit-top {
+        z-index: 2;
+        clip-path: inset(0 0 33% 0);
+        transition: transform 0.5s cubic-bezier(0.34, 1.25, 0.5, 1);
+      }
+      .sit-bot {
+        z-index: 1;
+        clip-path: inset(66.667% 0 0 0);
+        transform-origin: 50% 100%;
+        transition: transform 0.5s cubic-bezier(0.34, 1.25, 0.5, 1);
+      }
+      .ham.sitting .sit-top { transform: translateY(20%); }
+      .ham.sitting .sit-bot { transform: scaleY(0.4); }
       /* 動かせる塊（通路側＝左端の連続同模様）。
          囲う四角い枠は描かない（枠線がハムの体に重なって見えにくくなるため）。
          ハムの向き自体が通路方向を示すため、先頭の矢印マーカーも付けない */
@@ -1703,7 +1811,12 @@
         hintTo: -1,
         animating: false,
         queuedSelect: -1,
-        queuedDest: -1
+        queuedDest: -1,
+        /* 完成が「確定」したレーン（添字→true）。完成マークと完成ジャンプは
+           アニメーション完了後の確定描画でだけここへ記録してから出す。
+           移動アニメーション中の盤面では記録しないので、進入スライドの
+           最中にはマークが付かない */
+        celebrated: {}
       };
       var timerId = null, startAt = 0, elapsedBase = 0, timerStarted = false;
       var hintTimer = null, toastTimer = null;
@@ -1782,8 +1895,13 @@
         d.style.zIndex = String(30 - sidx);
         /* 待機アニメ用の2層ラッパーで画像を包む（CSS の .idle-g／.idle-b 参照）。
            レイアウト寸法は従来どおり .ham と img が決め、ラッパーはその間を
-           そのまま伝えるだけなので、レーン高・スロット幅には影響しない */
-        d.innerHTML = '<span class="idle-g"><span class="idle-b">' + hamImg("side", typeIdxOf(typeChar)) + "</span></span>";
+           そのまま伝えるだけなので、レーン高・スロット幅には影響しない。
+           画像は .idle-b の内側で「座る」仕草用の2分割セグメント（.sit-wrap
+           の中に同じ絵を2枚、clip で上下に切り分け）にする。2枚とも従来の
+           img と同じ表示矩形で描かれるため、静止表示・移動クローンの実測
+           （先頭の img の矩形）は従来と一致する */
+        var sideImg = hamImg("side", typeIdxOf(typeChar));
+        d.innerHTML = '<span class="idle-g"><span class="idle-b"><span class="sit-wrap"><span class="sit-seg sit-top">' + sideImg + '</span><span class="sit-seg sit-bot">' + sideImg + "</span></span></span></span>";
         /* 左レーンのハムは右（通路）を向く：読み込み済み画像の反転表示だけ。
            【向きの保証】静止表示の反転はこの1か所だけで決める。入力は
            そのレーンが左レーンかどうか（＝通路の向き）だけであり、種類・
@@ -1792,8 +1910,10 @@
            cleanup で対象要素ごとに打ち切ってから render で描き直すので、
            アニメーション由来の反転・transform が静止盤面に残る経路はない */
         if (isLeft) {
-          var im0 = d.querySelector("img");
-          if (im0) im0.classList.add("flip");
+          /* 「座る」用に同じ絵が2枚入っているので、両方とも反転させる
+             （2枚の画素の一致が崩れると座った時に継ぎ目が出るため） */
+          var ims = d.querySelectorAll("img");
+          for (var imi = 0; imi < ims.length; imi++) ims[imi].classList.add("flip");
         }
         return d;
       }
@@ -1802,14 +1922,16 @@
         lanesLEl.innerHTML = "";
         lanesREl.innerHTML = "";
         laneEls = [];
-        var c = cfg();
         state.cages.forEach(function (s, i) {
           var isLeft = isLeftLane(i);
           var el = document.createElement("button");
           el.type = "button";
           el.className = "lane" + (isLeft ? " on-left" : "");
           var complete = isCompleteCage(s);
-          if (complete) el.classList.add("complete");
+          /* 完成マークは確定済み（celebrated）のレーンにだけ付ける。
+             移動アニメーション中の描画では付けず、確定は描画末尾の
+             settleCompletions がアニメーション完了後の描画でだけ行う */
+          if (complete && state.celebrated[i]) el.classList.add("complete");
           if (state.selected === i) el.classList.add("selected-lane");
           if (state.hintFrom === i) el.classList.add("hint-from");
           if (state.hintTo === i) el.classList.add("hint-to");
@@ -1848,11 +1970,9 @@
                 if (!runGroup) {
                   runGroup = document.createElement("span");
                   runGroup.className = "run";
-                  /* 両側モードでは塊の幅もピッチ基準（モル枠はピッチ幅で、
+                  /* 塊の幅は両モードともピッチ基準（モル枠はピッチ幅で、
                      画像の広がりは枠からはみ出して重なる分で吸収する） */
-                  runGroup.style.width = state.mode === "dual"
-                    ? "calc(var(--ham-pitch) * " + runLen + ")"
-                    : "calc(100% * " + runLen + " / " + c.cap + ")";
+                  runGroup.style.width = "calc(var(--ham-pitch) * " + runLen + ")";
                   row.appendChild(runGroup);
                 }
                 runGroup.appendChild(makeHam(it.ch, it.sidx, hidden, isLeft));
@@ -1872,6 +1992,131 @@
         movesEl.textContent = state.moves;
         undoBtn.disabled = state.history.length === 0 || state.won || state.animating;
         syncIdleBreathing();
+        settleCompletions(opts);
+      }
+
+      /* ===== 完成の確定（マーク＋全員ジャンプ） =====
+         完成の判定・表示は「そのレーンの全員が所定位置に並び終わって静止
+         した」タイミングでだけ行う：
+         ・移動アニメーション中の描画（opts.hideTo 付き＝進入スライドの
+           最中の盤面）やアニメーション実行中の描画では確定しない。
+         ・アニメーション完了後の finishMove の描画（＝確定タイミング）で
+           初めて celebrated に記録し、完成マークを付けてジャンプさせる。
+           移動キューで次の移動が続く場合も、マークはこの確定時点ですでに
+           付いている（次のアニメーション中の描画でも celebrated の
+           レーンにはマークが付き続ける）。
+         ・celebrated に記録済みのレーンは再描画されてもジャンプを繰り返さ
+           ない。レーンが崩れたら（「戻る」等）記録を消し、再び完成した
+           ときに改めて一度だけ祝う */
+      var celebrateStart = {}; // レーン添字 -> ジャンプ開始時刻（performance.now ミリ秒）
+      var celebrateJump = {};  // レーン添字 -> { delays: [...] }（完成ジャンプのパターンに応じた個体ごとの開始遅延。並びはDOM順＝通路側から順）
+      var JUMP_MS = 900;         // 完成ジャンプ1匹分の実時間（applyLaneJump の duration と一致させる）
+      /* 完成ジャンプのパターンをランダムに1つ選び、レーン内のモル
+         （DOM順＝通路側から順）ごとの開始遅延（ミリ秒）を決める：
+         (a) 一斉：全員遅延0 (b) バラバラ：個体ごとに 0〜320ms のランダム
+         (c) ウェーブ：通路側から1匹ごとに 65ms ずつ遅らせて伝播させる。
+         ジャンプ自体（2回跳ね・高さ・1匹あたりの時間 JUMP_MS）は
+         全パターン共通で、現行の一斉ジャンプの感触に揃えてある */
+      function makeJumpDelays(count) {
+        var kind = Math.floor(Math.random() * 3);
+        var delays = [];
+        for (var i = 0; i < count; i++) {
+          if (kind === 0) delays.push(0);
+          else if (kind === 1) delays.push(Math.round(Math.random() * 320));
+          else delays.push(i * 65);
+        }
+        return delays;
+      }
+      /* そのレーンの完成ジャンプ全体の実時間（最後の1匹が跳ね終わるまで） */
+      function jumpWindowMs(li) {
+        var d = celebrateJump[li];
+        var mx = 0;
+        if (d) for (var i = 0; i < d.delays.length; i++) if (d.delays[i] > mx) mx = d.delays[i];
+        return JUMP_MS + mx;
+      }
+      function settleCompletions(opts) {
+        if (state.animating) return;
+        if (opts && typeof opts.hideTo === "number") return;
+        var fresh = [];
+        state.cages.forEach(function (s, i) {
+          if (isCompleteCage(s)) {
+            if (!state.celebrated[i]) { state.celebrated[i] = true; fresh.push(i); }
+          } else if (state.celebrated[i]) {
+            delete state.celebrated[i];
+            delete celebrateJump[i];
+          }
+        });
+        fresh.forEach(function (i) {
+          var el = laneEls[i];
+          if (el) el.classList.add("complete");
+          celebrateStart[i] = performance.now();
+          /* ジャンプのパターンは完成確定のこの瞬間に1つだけ決め、
+             付け直しの際も同じ遅延配分を使い回す（再描画のたびに
+             選び直してパターンが変わることはない） */
+          celebrateJump[i] = { delays: makeJumpDelays(state.cages[i].length) };
+          /* 検証用ログ：完成ジャンプは kind:"jump" で遅延配分を記録する
+             （全て0＝一斉／バラバラな値＝バラバラ／等間隔の増加＝ウェーブ） */
+          window.__puiLog.push({ at: Math.round(performance.now()), kind: "jump", lane: i, delays: celebrateJump[i].delays.slice() });
+          if (window.__puiLog.length > 200) window.__puiLog.shift();
+          applyLaneJump(i, true, 0);
+        });
+        /* 確定直後に盤面が作り直された場合（クリア時の onWin の再描画や、
+           予約移動が続く場合の再描画）でも、ジャンプの実時間内なら新しい
+           要素へ付け直す。その際は開始からの経過分を currentTime で進めて
+           再開するので、ジャンプが頭から再生されることはなく、実時間を
+           過ぎていれば付け直さない（＝完成の瞬間に一度だけ） */
+        Object.keys(celebrateStart).forEach(function (k) {
+          var i = +k;
+          if (fresh.indexOf(i) !== -1) return;
+          if (!state.celebrated[i]) { delete celebrateStart[i]; delete celebrateJump[i]; return; }
+          var elapsed = performance.now() - celebrateStart[i];
+          if (elapsed >= jumpWindowMs(i)) { delete celebrateStart[i]; delete celebrateJump[i]; return; }
+          applyLaneJump(i, false, elapsed);
+        });
+      }
+      /* 完成した瞬間、そのレーンの全員が2回跳ねて喜ぶ。
+         パターンは完成確定時にランダムで1つ選ばれ、個体ごとの開始遅延
+         （celebrateJump）としてここへ渡る：一斉（遅延なし）／バラバラ
+         （個体ごとにランダムな遅延）／ウェーブ（通路側から順に遅延を
+         付けて伝播）。ジャンプ自体のキーフレーム・高さ・1匹あたりの
+         時間は全パターン共通で、遅延は currentTime を負側へずらして
+         表現する（アニメーション自体は全員へ同時に当て、開始位置だけ
+         を遅らせる）。
+         変形は待機アニメの仕草と同じ .idle-g 層への WAAPI で行う。
+         呼吸（内層 .idle-b の CSS アニメ）と選択時のジタバタ（.ham 自身
+         の CSS アニメ）とは別レイヤーなので競合しない。
+         終了後は WAAPI が自動で外れ、通常の待機状態（呼吸・仕草）に戻る。
+         祝っている間は仕草・震えの対象から外す（pickIdleTarget 参照） */
+      function applyLaneJump(li, force, elapsed) {
+        var laneEl = laneEls[li];
+        if (!laneEl) return;
+        var pat = celebrateJump[li];
+        var gs = laneEl.querySelectorAll(".ham:not(.ghost) .idle-g");
+        Array.prototype.forEach.call(gs, function (g, gi) {
+          var delay = (pat && typeof pat.delays[gi] === "number") ? pat.delays[gi] : 0;
+          var running = false;
+          try { running = g.getAnimations().length > 0; } catch (e) { /* 取れない環境ではそのまま当てる */ }
+          if (running) {
+            if (!force) return;
+            try { g.getAnimations().forEach(function (a) { a.cancel(); }); } catch (e) { /* 掃除できない場合は重ねて当てる */ }
+          }
+          var a = idleSafeAnimate(g, [
+            { transform: "translateY(0px)" },
+            { transform: "translateY(-10px)", offset: 0.22 },
+            { transform: "translateY(0px)", offset: 0.45 },
+            { transform: "translateY(-10px)", offset: 0.67 },
+            { transform: "translateY(0px)" }
+          ], { duration: JUMP_MS, easing: "ease-in-out" });
+          /* 開始位置は「全体の経過 − その個体の遅延」。再描画で作り直
+             された要素へ付け直す場合は経過分だけ進めて再開し（ジャンプ
+             全体が頭から繰り返されることはない）、遅延がまだ残っている
+             個体は負の currentTime で開始前位置に置く（第1キーフレーム
+             ＝静止位置なので見た目は静止のまま、時刻が来れば跳ね始める） */
+          if (a) {
+            var ct = elapsed - delay;
+            if (ct !== 0) { try { a.currentTime = ct; } catch (e) { /* 進められない環境ではそのまま */ } }
+          }
+        });
       }
 
       function shakeLane(i) {
@@ -1884,14 +2129,22 @@
 
       /* ===== 待機アニメーション（①呼吸＋②仕草。新規画像なし、既存 side
          スプライトへの変形のみ。③居眠りは入れない） =====
-         ・①呼吸：静止モル全員が scaleY 1↔1.03 のゆっくりした呼吸を続ける。
+         ・①呼吸：静止モル全員が scaleY 1↔1.07 のゆっくりした呼吸を続ける。
            位相は「レーン番号：スロット位置」ごとに idlePhase へ保持し、
            再描画のたびにグローバル時計から現在の位相を逆算して delay を
            入れ直すので、render で位相がリセットされて全員揃うことはない。
-           加えて、たまに1匹だけが rotate ±1°の素早い往復で一瞬震える。
+           加えて、たまに1匹だけが rotate ±3°の素早い往復で一瞬震える。
+           振幅はすべて小さい画面でも見て取れる大きさに広げてある
+           （呼吸 1.07／首かしげ ±7°／クンクン 6px／のび scaleX 1.12／震え ±3°）。
          ・②仕草：数秒〜十数秒に1回、ランダムな1匹だけが小さな仕草
-           （首かしげ／クンクン／のび）をして戻る。同時に動くのは全体で
-           1匹だけ（震えとも共通の idleBusy で排他する）。
+           （首かしげ／クンクン／のび）をして戻る。同時に動くのは
+           全体で1匹だけ（震えとも共通の idleBusy で排他する）。
+         ・②'座る：他の仕草とは独立に管理する。下1/3だけを40%に
+           圧縮する別レイヤー（.sit-top／.sit-bot）の仕草で、座り込み
+           0.5秒→座ったまま 8〜15秒→立ち上がり 0.5秒。各モルが
+           バラバラのタイミングで座って・立つので、盤面の匹数に応じた
+           上限（2〜3匹）まで同時に座っている状態が自然に起きる。
+           座っているモルは他の仕草・震えの対象から外す。
          ・干渉回避：選択中の塊（ジタバタ中）のモルには呼吸も仕草も当てない。
            移動アニメーション中とクリアダイアログ表示中は全体を止め、
            終われば render／ダイアログを閉じる操作から再開する。
@@ -1956,44 +2209,48 @@
         var cands = [];
         laneEls.forEach(function (laneEl, li) {
           if (!laneEl) return;
+          /* 完成ジャンプ中のレーンは仕草・震えの対象にしない（同じ
+             .idle-g 層で競合させないため） */
+          if (typeof celebrateStart[li] === "number" && performance.now() - celebrateStart[li] < jumpWindowMs(li)) return;
           var selectedLane = laneEl.classList.contains("selected-lane");
           var hams = laneEl.querySelectorAll(".ham");
           Array.prototype.forEach.call(hams, function (ham) {
             if (ham.classList.contains("ghost") || ham.classList.contains("arrived-hidden")) return;
+            if (ham.classList.contains("sitting")) return;
             if (selectedLane && ham.parentNode && ham.parentNode.classList.contains("run")) return;
             var g = ham.querySelector(".idle-g");
-            if (g) cands.push({ g: g, facing: isLeftLane(li) ? 1 : -1 });
+            if (g) cands.push({ g: g, ham: ham, facing: isLeftLane(li) ? 1 : -1 });
           });
         });
         if (!cands.length) return null;
         return cands[Math.floor(Math.random() * cands.length)];
       }
-      /* ①の瞬き震え：rotate ±1°の素早い往復で一瞬震える（耳ピクの代用） */
+      /* ①の瞬き震え：rotate ±3°の素早い往復で一瞬震える（耳ピクの代用） */
       function doIdleTwitch() {
         var t = pickIdleTarget();
         if (!t) return;
         idleBusy = true;
         var a = idleSafeAnimate(t.g, [
           { transform: "rotate(0deg)" },
-          { transform: "rotate(-1deg)", offset: 0.3 },
-          { transform: "rotate(1deg)", offset: 0.6 },
+          { transform: "rotate(-3deg)", offset: 0.3 },
+          { transform: "rotate(3deg)", offset: 0.6 },
           { transform: "rotate(0deg)" }
         ], { duration: 280, easing: "ease-in-out" });
         if (!a) { idleBusy = false; return; }
         idleWhenDone(a, 280, function () { idleBusy = false; });
       }
-      /* ②の仕草3種（すべて .idle-g への変形のみ） */
+      /* ②の仕草4種（座る以外は .idle-g への変形のみ） */
       function idleGestureTilt(g) {
         var dir = Math.random() < 0.5 ? -1 : 1;
         return idleSafeAnimate(g, [
           { transform: "rotate(0deg)" },
-          { transform: "rotate(" + (4 * dir) + "deg)", offset: 0.35 },
-          { transform: "rotate(" + (4 * dir) + "deg)", offset: 0.65 },
+          { transform: "rotate(" + (7 * dir) + "deg)", offset: 0.35 },
+          { transform: "rotate(" + (7 * dir) + "deg)", offset: 0.65 },
           { transform: "rotate(0deg)" }
         ], { duration: 1900, easing: "ease-in-out" });
       }
       function idleGestureSniff(t) {
-        var d = 3 * t.facing; // 鼻の向き（通路側）へ 3px
+        var d = 6 * t.facing; // 鼻の向き（通路側）へ 6px
         return idleSafeAnimate(t.g, [
           { transform: "translateX(0px)" },
           { transform: "translateX(" + d + "px)", offset: 0.18 },
@@ -2007,17 +2264,63 @@
       function idleGestureStretch(g) {
         return idleSafeAnimate(g, [
           { transform: "scaleX(1)" },
-          { transform: "scaleX(1.06)", offset: 0.45 },
-          { transform: "scaleX(1.06)", offset: 0.6 },
+          { transform: "scaleX(1.12)", offset: 0.45 },
+          { transform: "scaleX(1.12)", offset: 0.6 },
           { transform: "scaleX(1)" }
         ], { duration: 1700, easing: "ease-in-out" });
+      }
+      /* ②'仕草「座る」（圧縮率40%固定。方式は CSS の .sit-top／.sit-bot
+         のコメントと単体デモ参照）。座り込み 0.5秒 → 座ったまま 8〜15秒
+         （その間も呼吸は .idle-b 側で続いて小さく揺れる）→ 立ち上がり
+         0.5秒。変形はセグメント層だけなので、呼吸・他の仕草・選択時の
+         ジタバタとは競合しない。他の仕草とは独立に管理し、idleBusy は
+         使わない：各モルがバラバラに座って・立つことで、同時に何匹か
+         座っている状態が起きる。座っている最中にそのモルを含む再描画
+         （レーン選択・移動開始・予約移動の適用はいずれも render を経る）
+         が起きれば要素ごと作り直されて通常姿勢に戻るので、移動アニメの
+         実測に座り姿勢が混ざることはない。立ち上がりのタイマーが残って
+         いても、作り直し後の新しい要素には触れない（参照は旧要素のまま）。
+         戻り値：座り始めから立ち終わりまでの総時間（ミリ秒） */
+      function idleGestureSit(t) {
+        if (!t.ham) return 0;
+        var ham = t.ham;
+        var hold = 15000 + Math.random() * 15000; // 座っている時間 15〜30秒（長め）
+        ham.classList.add("sitting");
+        setTimeout(function () { ham.classList.remove("sitting"); }, 500 + hold);
+        return 500 + hold + 500;
+      }
+      /* 現在座っている匹数（盤面に表示されている .sitting の数） */
+      function countSitting() {
+        var n = 0;
+        laneEls.forEach(function (laneEl) {
+          if (!laneEl) return;
+          n += laneEl.querySelectorAll(".ham.sitting").length;
+        });
+        return n;
+      }
+      /* 同時座りの上限：盤面の静止モル総数に応じて 2〜3匹 */
+      function sitCap() {
+        var total = 0;
+        laneEls.forEach(function (laneEl) {
+          if (!laneEl) return;
+          total += laneEl.querySelectorAll(".ham:not(.ghost):not(.arrived-hidden)").length;
+        });
+        if (total <= 1) return total;
+        return total >= 16 ? 3 : 2;
+      }
+      function doIdleSit() {
+        if (!idleAllowed()) return;
+        if (countSitting() >= sitCap()) return;
+        var t = pickIdleTarget();
+        if (!t) return;
+        idleGestureSit(t);
       }
       function doIdleGesture() {
         var t = pickIdleTarget();
         if (!t) return;
         idleBusy = true;
         var kind = Math.floor(Math.random() * 3);
-        var a, dur;
+        var a = null, dur = 0;
         if (kind === 0) { a = idleGestureTilt(t.g); dur = 1900; }
         else if (kind === 1) { a = idleGestureSniff(t); dur = 950; }
         else { a = idleGestureStretch(t.g); dur = 1700; }
@@ -2040,6 +2343,11 @@
       });
       idleEvery(4000, 12000, function () {
         if (idleAllowed() && !idleBusy) doIdleGesture();
+      });
+      /* 座る専用スケジューラ：保持 8〜15秒に対して 2.8〜5.5秒間隔で
+         次の1匹が座り始めるので、上限までは自然に重なっていく */
+      idleEvery(2800, 5500, function () {
+        if (idleAllowed()) doIdleSit();
       });
 
       /* ===== 移動中の先行入力（予約キュー） =====
@@ -2719,6 +3027,9 @@
         state.cheerPlayed = false;
         state.playCounted = false; // プレイ回数はここでは数えない。最初の1手を実際に動かした時点で1回だけ数える
         state.animating = false;
+        state.celebrated = {}; // 完成の確定記録は問題ごとに持ち直す
+        celebrateStart = {};
+        celebrateJump = {};
         clearHint();
         resetTimer();
         overlay.classList.remove("show");
@@ -2770,6 +3081,9 @@
         state.won = false;
         state.clearRecorded = false; // リスタートは新しいプレイには数えない。playCounted は引き継ぐ
         state.cheerPlayed = false;
+        state.celebrated = {}; // 初期配置に戻るので完成の確定記録も持ち直す
+        celebrateStart = {};
+        celebrateJump = {};
         clearHint();
         resetTimer();
         overlay.classList.remove("show");
