@@ -174,6 +174,61 @@
         pointer-events: none;
       }
       .sound-btn.off .snd-ban { display: flex; }
+      /* ===== 待機モーション on/off パネル（盤面を見ながら切り替える） ===== */
+      .idle-panel {
+        flex: none;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 6px 10px;
+      }
+      .idle-panel[hidden] { display: none; }
+      .idle-panel-title { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+      .idle-toggle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 4px 2px;
+        min-height: 2rem;
+        color: var(--ink-soft);
+      }
+      .idle-toggle[aria-pressed="true"] { color: var(--ink); }
+      .idle-toggle .sw {
+        width: 34px;
+        height: 19px;
+        border-radius: 999px;
+        background: var(--line);
+        position: relative;
+        flex: none;
+        transition: background 0.15s ease;
+      }
+      .idle-toggle .sw-knob {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        transition: transform 0.15s ease;
+      }
+      .idle-toggle[aria-pressed="true"] .sw { background: var(--hint-to); }
+      .idle-toggle[aria-pressed="true"] .sw-knob { transform: translateX(15px); }
+      .idle-panel-note { font-size: 11px; color: var(--ink-soft); }
+      /* 狭い画面では Stats 行（手数・時間＋モード＋動き＋Stats＋音）が
+         横にはみ出さないよう、行内の余白と文字を少し詰める */
+      @media (max-width: 480px) {
+        .stats-line { gap: 4px; font-size: 12px; }
+        .stats-line .stats-btn { padding: 4px 5px; font-size: 11.5px; }
+        .stats-line .mode-switch button { padding: 2px 8px; font-size: 11.5px; }
+      }
       /* ===== モード切替（ロング／両側）セグメント ===== */
       .mode-switch {
         margin-left: auto;
@@ -412,8 +467,30 @@
          状態クラス側を板用に引き直す） */
       .board .lane.hint-from { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.14); }
       .board .lane.hint-to { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.14); }
-      .board .lane.queued { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.20); }
-      .board .lane.queued-dest { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.20); }
+      .board .lane.queued {
+        box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.24);
+        animation-name: queuePulse;
+        animation-duration: 0.95s;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+        animation-direction: alternate;
+      }
+      .board .lane.queued-dest {
+        box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.24);
+        animation-name: queuePulseDest;
+        animation-duration: 0.95s;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+        animation-direction: alternate;
+      }
+      @keyframes queuePulse {
+        from { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.15); }
+        to { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.32); }
+      }
+      @keyframes queuePulseDest {
+        from { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.15); }
+        to { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.32); }
+      }
       /* 板（.floor 側の描き）：レーン背景レイヤーと同じ層構成・同じ寸法。
          上面8px／前面4px／下面の暗い帯2pxで総高14pxは従来と同一。
          斜めカットの三角の外側は地の色が見えなければならないので、
@@ -470,9 +547,67 @@
       /* ヒントは枠線で囲わず、レーン背景の柔らかいハイライトだけで示す */
       .lane.hint-from { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
       .lane.hint-to { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
-      /* 移動中の予約選択：盤面を再描画せず、該当レーン要素にクラスだけ付けて示す控えめな手がかり（枠線・四角は使わない） */
+      /* 移動中の予約選択：盤面を再描画せず、該当レーン要素にクラスだけ
+         付けて示す（枠線・四角は使わない）。タップした瞬間から効く。
+         ハイライトの脈動は .board 側のルール（queuePulse）で当てる。
+         加えて、通路側の端に跳ねる矢印を出し、予約レーンの先頭グループ
+         は弱いジタバタで「次は自分たち」と示す */
       .lane.queued { box-shadow: inset 0 0 0 999px rgba(217, 164, 65, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
       .lane.queued-dest { box-shadow: inset 0 0 0 999px rgba(61, 158, 99, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+      /* 予約矢印：レーンの通路側の上端に置く小さなシェブロン（render が
+         全レーンに常設し、表示はクラス連動だけ）。中の .qa-in が縦に
+         跳ね続ける。向きは通路方向：右レーンは左向き、左レーン
+         （.on-left）は右向きに反転させる */
+      .queue-arrow {
+        position: absolute;
+        top: -8px;
+        left: 1px;
+        width: 18px;
+        height: 18px;
+        display: none;
+        z-index: 6;
+        pointer-events: none;
+        color: var(--gold);
+      }
+      .lane.on-left .queue-arrow { left: auto; right: 1px; }
+      .lane.queued .queue-arrow, .lane.queued-dest .queue-arrow { display: block; }
+      .lane.queued-dest .queue-arrow { color: var(--hint-to); }
+      .queue-arrow svg { display: block; width: 100%; height: 100%; }
+      .lane.on-left .queue-arrow svg { transform: scaleX(-1); }
+      .queue-arrow .qa-in {
+        display: block;
+        width: 100%;
+        height: 100%;
+        animation-name: queueHop;
+        animation-duration: 0.55s;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+      }
+      @keyframes queueHop {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px); }
+      }
+      /* 予約レーンの先頭グループのざわつき：選択時のジタバタ（jitaba
+         ±2px／±3°／0.2秒）より弱く・遅くする。transform は .ham 自身に
+         当てる層で、予約中はそのレーンが選択中にはならないため競合しない */
+      .lane.queued .run .ham {
+        animation-name: queueFidget;
+        animation-duration: 0.46s;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+      }
+      .lane.queued .run .ham:nth-child(2) { animation-delay: -0.06s; }
+      .lane.queued .run .ham:nth-child(3) { animation-delay: -0.13s; }
+      .lane.queued .run .ham:nth-child(4) { animation-delay: -0.09s; }
+      .lane.queued .run .ham:nth-child(5) { animation-delay: -0.17s; }
+      .lane.queued .run .ham:nth-child(6) { animation-delay: -0.03s; }
+      .lane.queued .run .ham:nth-child(7) { animation-delay: -0.11s; }
+      .lane.queued .run .ham:nth-child(8) { animation-delay: -0.08s; }
+      @keyframes queueFidget {
+        0%, 100% { transform: translate(0, 0) rotate(0deg); }
+        30% { transform: translate(0.6px, -1.2px) rotate(1.4deg); }
+        60% { transform: translate(-0.6px, 0) rotate(-1.2deg); }
+      }
       .lane.shake { animation: shake 0.32s ease; }
       @keyframes shake {
         0%, 100% { transform: translateX(0); }
@@ -519,18 +654,21 @@
       }
       .ham.ghost { visibility: hidden; }
       .ham.arrived-hidden { visibility: hidden; }
-      /* ===== 待機アニメーション用の内側ラッパー（①呼吸＋②仕草） =====
+      /* ===== 待機アニメーション用の内側ラッパー（仕草＋微ゆらぎ） =====
          待機アニメは .ham 自身には一切当てない。.ham には選択時のジタバタ
          （CSSアニメ）と移動時の押し込み／詰め（WAAPI transform）が乗るため、
          内側の2層ラッパーにだけ変形を当てることで干渉を構造的に避ける。
-         ・外層 .idle-g：②仕草と①の瞬き震え（WAAPI、transform-origin は体の下寄り）
-         ・内層 .idle-b：①呼吸（CSSアニメ、transform-origin は足元）
-         ・さらに内側の .sit-wrap／.sit-top／.sit-bot：②仕草「座る」専用の
-           2分割セグメント（下記 .sit-top のコメント参照）。座っている間も
-           呼吸は .idle-b ごと続くので、座り姿勢のまま小さく揺れる
+         ・外層 .idle-g：仕草と瞬き震え（WAAPI、transform-origin は体の下寄り）
+         ・内層 .idle-b：旧・呼吸用の層。呼吸はスマホサイズでは見えないため
+           廃止済みで、この層にはアニメーションを一切かけない（構造だけ残す）
+         ・さらに内側 .idle-j：全体の微ゆらぎ（CSSアニメ、間欠型：
+           大半は静止し、たまに約0.9px カクッとずれる。微ゆらぎと同じ
+           条件で付け外しする。座っているモルには付けない）
+         ・さらに内側の .sit-wrap／.sit-top／.sit-bot：仕草「座る」専用の
+           2分割セグメント（下記 .sit-top のコメント参照）
          画像の左右反転（.flip）は img 自身の transform なので、どちらの
          ラッパーとも競合しない */
-      .idle-g, .idle-b {
+      .idle-g, .idle-b, .idle-j {
         display: flex;
         align-items: flex-end;
         justify-content: center;
@@ -541,20 +679,69 @@
       }
       .idle-g { transform-origin: 50% 88%; }
       .idle-b { transform-origin: 50% 100%; }
-      /* 呼吸はロングハンドだけで指定する（ショートハンド＋CSS変数は
-         iOS Safari でアニメーションごと無効になるため使わない。
-         duration／delay は個体ごとの位相を JS がインラインで入れる）。
-         prefers-reduced-motion では止めない（デモで実機確認済みの方針） */
-      .idle-b.on {
-        animation-name: idleBreathe;
-        animation-timing-function: ease-in-out;
+      /* ④全体の微ゆらぎ（間欠型）：以前の「滑らかに揺れ続ける」方式は
+         うねうねして見える／弱めると動きが感じられない、という実機の
+         感想を受けて廃止し、「大半の時間は完全静止 → たまに約0.9px の
+         小さなシフトを一瞬でカクッと行い、また静止」という間欠
+         パターンに作り替えた（とっとこ歩行のダッシュ→静止と同じ考え方）。
+         周期は6〜8秒とし、その代わりずれ動きそのものを速くした：
+         キーフレームは「静止（〜93%）→ 1.5%でシフト完了（94.5%）→
+         短い保持（〜96%）→ 1.5%で戻り（97.5%）→ 静止」で、元の位置で
+         完全静止している時間が周期の95.5%を占める「かくっ→戻る」型。
+         遷移区間は周期の1.5%（6〜8秒周期で約0.09〜0.12秒）だけ。timing は linear に
+         して区間内の加速・減速で滑らかさが戻らないようにする。
+         シフト方向は個体ごとに4種
+         （.v0〜.v3、JS が位置から決定的に割り当てる）へ分散させ、
+         位相・周期（6〜8秒）も個体ごとにずらすので、盤面全体では
+         どこかで小さなカクッが起き続けつつ、各モルは大半静止している。
+         仕草（.idle-g）・座る（.sit-*）・
+         選択ジタバタ（.ham）のどれとも層が別なので競合しない。
+         ロングハンドのみ＋duration/delay は JS が
+         インラインで入れ、位相は個体ごとにずらす */
+      .idle-j.on {
+        animation-name: idleJitter0;
+        animation-timing-function: linear;
         animation-iteration-count: infinite;
-        animation-direction: alternate;
       }
-      @keyframes idleBreathe {
-        from { transform: scaleY(1); }
-        to { transform: scaleY(1.07); }
+      .idle-j.on.v1 { animation-name: idleJitter1; }
+      .idle-j.on.v2 { animation-name: idleJitter2; }
+      .idle-j.on.v3 { animation-name: idleJitter3; }
+      @keyframes idleJitter0 {
+        0% { transform: translate(0, 0); }
+        93% { transform: translate(0, 0); }
+        94.5% { transform: translate(0.95px, -0.5px); }
+        96% { transform: translate(0.95px, -0.5px); }
+        97.5% { transform: translate(0, 0); }
+        100% { transform: translate(0, 0); }
       }
+      @keyframes idleJitter1 {
+        0% { transform: translate(0, 0); }
+        93% { transform: translate(0, 0); }
+        94.5% { transform: translate(-0.85px, -0.65px); }
+        96% { transform: translate(-0.85px, -0.65px); }
+        97.5% { transform: translate(0, 0); }
+        100% { transform: translate(0, 0); }
+      }
+      @keyframes idleJitter2 {
+        0% { transform: translate(0, 0); }
+        93% { transform: translate(0, 0); }
+        94.5% { transform: translate(0.8px, 0.55px); }
+        96% { transform: translate(0.8px, 0.55px); }
+        97.5% { transform: translate(0, 0); }
+        100% { transform: translate(0, 0); }
+      }
+      @keyframes idleJitter3 {
+        0% { transform: translate(0, 0); }
+        93% { transform: translate(0, 0); }
+        94.5% { transform: translate(-0.95px, 0.45px); }
+        96% { transform: translate(-0.95px, 0.45px); }
+        97.5% { transform: translate(0, 0); }
+        100% { transform: translate(0, 0); }
+      }
+      /* 呼吸（旧 .idle-b の scaleY アニメーション）は廃止済み：
+         スマホサイズでは見えないため、.idle-b 層は構造だけ残し、
+         アニメーションは一切定義しない。JS 側でも .idle-b に
+         クラスや duration/delay を付けることはない */
       /* ===== 仕草「座る」用の2分割セグメント（.idle-b の内側） =====
          単体デモ『モルすわりデモ』で承認された方式：上下とも「同じ大きさの
          絵」を clip で切り出す2枚重ねにし、画素が完全に一致するので
@@ -565,7 +752,7 @@
          座ると上は歪ませずにそのまま沈み（沈み量＝(1−0.4)×1/3＝高さの
          20%）、下は高さ40%まで圧縮され、両者は約86.7%の位置で合う。
          顔のある上2/3は一切潰れない。変形はこの2層へのクラス付け替え＋
-         トランジションだけで、呼吸（.idle-b）・仕草（.idle-g）・選択時の
+         トランジションだけで、仕草（.idle-g）・選択時の
          ジタバタ（.ham）とは層が別なので競合しない。数値はすべて固定値で、
          CSS変数もアニメーション・ショートハンドも使わない（iOS対策） */
       .sit-wrap {
@@ -958,8 +1145,18 @@
           <button type="button" data-mode="long" aria-pressed="true">ロング</button>
           <button type="button" data-mode="dual" aria-pressed="false">両側</button>
         </div>
+        <button type="button" class="stats-btn" id="idleBtn" aria-expanded="false">🎬 動き</button>
         <button type="button" class="stats-btn" id="statsBtn">📊 Stats</button>
         <button type="button" class="stats-btn sound-btn" id="soundBtn" aria-pressed="true" aria-label="鳴き声のオン・オフ" title="鳴き声のオン・オフ"><span class="snd-ic" aria-hidden="true">🔊</span><span class="snd-ban" aria-hidden="true">🚫</span></button>
+      </div>
+
+      <div class="idle-panel" id="idlePanel" hidden>
+        <span class="idle-panel-title">待機モーション</span>
+        <button type="button" class="idle-toggle" data-idle="jitter" aria-pressed="true"><span class="sw" aria-hidden="true"><span class="sw-knob"></span></span>微ゆらぎ</button>
+        <button type="button" class="idle-toggle" data-idle="twitch" aria-pressed="true"><span class="sw" aria-hidden="true"><span class="sw-knob"></span></span>瞬き震え</button>
+        <button type="button" class="idle-toggle" data-idle="gesture" aria-pressed="true"><span class="sw" aria-hidden="true"><span class="sw-knob"></span></span>仕草</button>
+        <button type="button" class="idle-toggle" data-idle="chain" aria-pressed="true"><span class="sw" aria-hidden="true"><span class="sw-knob"></span></span>隣への連鎖</button>
+        <span class="idle-panel-note">座るは常に有効です</span>
       </div>
 
       <div class="board" id="board">
@@ -1097,20 +1294,83 @@
       }
       document.getElementById("logoIcon").innerHTML = hamImg("side", 0);
 
-      /* ===== 全種×3方向（side／front／back）の画像を先読みしてデコードまで済ませておく =====
-         通路での向き切替は、このデコード済み画像の表示切替だけで行う。
-         読み込みが終わっていない画像へ切り替えると、その間ハムが消える */
+      /* ===== スプライトの読み込み（優先度つき遅延ロード） =====
+         以前は起動時に全15種×3方向＝45ファイルを一括で読み込み＋デコード
+         していたため、キャッシュが冷えた状態では初回表示が重かった。
+         いまは優先順をつけて読み、デコードも同じ順で行う：
+         ・その問題で抽選された種類の side（盤面の静止表示に使う）だけ即時
+         ・同じ種類の front／back（通路での向き切替用）はアイドル時間に次ぐ
+         ・残りの種類はさらに後回しで少しずつ（次の問題の抽選に備える）
+         HAM_PRELOAD は「読み込みを開始した画像」の登録簿で、移動クローン
+         （buildClone）と通路レイヤーの寸法決め（fitDiagLayers）が参照する
+         契約は従来どおり。通路での向き切替は表示切替だけで行うので、
+         読み込みが終わっていない画像へ切り替えるとその間ハムが消える
+         ──だから使う種類の3方向は問題開始直後から読み始める */
       var HAM_PRELOAD = {};
-      (function preloadHamImages() {
-        HAM_FILES.forEach(function (f, t) {
-          ["side", "front", "back"].forEach(function (v) {
-            var img = new Image();
-            img.src = "assets/ham-" + f + "-" + v + ".png";
-            HAM_PRELOAD[t + "-" + v] = img;
-            if (img.decode) img.decode().catch(function () { /* デコード失敗時は通常読み込みに任せる */ });
-          });
+      var hamDecodeKicked = {}; // "種類-方向" -> decode() 開始済みかどうか
+      function ensureHamImage(t, view, withDecode) {
+        var key = t + "-" + view;
+        var img = HAM_PRELOAD[key];
+        if (!img) {
+          img = new Image();
+          img.src = "assets/ham-" + HAM_FILES[t] + "-" + view + ".png";
+          HAM_PRELOAD[key] = img;
+        }
+        if (withDecode && img.decode && !hamDecodeKicked[key]) {
+          hamDecodeKicked[key] = true;
+          img.decode().catch(function () { /* デコード失敗時は通常読み込みに任せる */ });
+        }
+        return img;
+      }
+      /* 遅延先読みのキュー：requestIdleCallback（なければ setTimeout）で
+         少しずつ流し、操作やアニメーションと競合させない */
+      var hamIdleQueue = [];
+      var hamIdleScheduled = false;
+      function queueHamPrefetch(items) {
+        items.forEach(function (it) {
+          if (!HAM_PRELOAD[it[0] + "-" + it[1]]) hamIdleQueue.push(it);
         });
-      })();
+        if (!hamIdleScheduled && hamIdleQueue.length) {
+          hamIdleScheduled = true;
+          scheduleHamPrefetchStep();
+        }
+      }
+      function scheduleHamPrefetchStep() {
+        var step = function () {
+          hamIdleScheduled = false;
+          var n = 0;
+          while (hamIdleQueue.length && n < 3) {
+            var it = hamIdleQueue.shift();
+            ensureHamImage(it[0], it[1], true);
+            n++;
+          }
+          if (hamIdleQueue.length) {
+            hamIdleScheduled = true;
+            scheduleHamPrefetchStep();
+          }
+        };
+        if (typeof requestIdleCallback === "function") requestIdleCallback(step, { timeout: 1200 });
+        else setTimeout(step, 350);
+      }
+      /* 問題が決まったら、その問題で使う種類を最優先で読み込む。
+         盤面の side を即時、通路用の front／back を次に、残り全種は最後 */
+      function prioritizePuzzleSprites(cages) {
+        var used = {}, order = [];
+        cages.forEach(function (s) {
+          for (var i = 0; i < s.length; i++) {
+            var t = typeIdxOf(s.charAt(i));
+            if (!used[t]) { used[t] = true; order.push(t); }
+          }
+        });
+        order.forEach(function (t) { ensureHamImage(t, "side", true); });
+        var later = [];
+        order.forEach(function (t) { later.push([t, "front"], [t, "back"]); });
+        for (var t2 = 0; t2 < TYPES.length; t2++) {
+          if (used[t2]) continue;
+          later.push([t2, "side"], [t2, "front"], [t2, "back"]);
+        }
+        queueHamPrefetch(later);
+      }
 
       /* ===== 難易度（片側ロングレーン版：レーン数を減らし、レーン内を長く。
          空きレーンは1／2／2本。新ルール（空きか同種の先頭にしか置けない）では
@@ -1140,7 +1400,9 @@
       /* ===== モードと難易度の保持（次回も同じモード・難易度で始まる） ===== */
       var PREFS_KEY = "hamunarabe-long.prefs.v1";
       function loadPrefs() {
-        var p = { mode: "long", diffLong: "easy", diffDual: "easy", sound: true };
+        /* idle は待機モーション（座る以外）の on/off。デフォルトは全て
+           true＝従来の見た目。パネルで切り替えるたびに savePrefs で保存する */
+        var p = { mode: "long", diffLong: "easy", diffDual: "easy", sound: true, idle: { breathe: true, jitter: true, twitch: true, gesture: true, chain: true } };
         try {
           var raw = localStorage.getItem(PREFS_KEY);
           if (raw) {
@@ -1149,6 +1411,11 @@
             if (parsed && DIFFS_LONG[parsed.diffLong]) p.diffLong = parsed.diffLong;
             if (parsed && DIFFS_DUAL[parsed.diffDual]) p.diffDual = parsed.diffDual;
             if (parsed && typeof parsed.sound === "boolean") p.sound = parsed.sound;
+            if (parsed && parsed.idle) {
+              ["breathe", "jitter", "twitch", "gesture", "chain"].forEach(function (k) {
+                if (typeof parsed.idle[k] === "boolean") p.idle[k] = parsed.idle[k];
+              });
+            }
           }
         } catch (e) { /* 読めない環境では初期値で始める */ }
         return p;
@@ -1166,6 +1433,8 @@
          ・掴んだ時（レーンを選択して持ち上げた瞬間。移動後の予約選択が
            成立した時も同じ音）：きゅい（1チャープ）
          ・歩いてる時（通路区間のみ）：歩みの2歩に1回ほど、pitch を発音ごとにランダム化
+         ・予約が成立した時（移動中のタップで次の手が予約に入った瞬間）：
+           短い「ぷいっ」を1回（playQueuePui。予約の取り消しでは鳴らさない）
          ・クリア時（onWin）：5匹のぷいぷい合唱ファンファーレ（playPuiCheer）を1回だけ
          選択解除・移動不可のタップでは鳴らさない。
          puiOnce は音オンに戻した時の確認音としてだけ残してある */
@@ -1298,7 +1567,7 @@
          AudioContext は本編の既存の audioCtx を共用する（別 Context は作らない）。
          構成：倍音5本（sine）＋ホワイトノイズ → lowpass → エンベロープ gain → 出力。
          発音ごとに pitch を 0.9〜1.1 でランダム化する。volume は 0.4 固定 */
-      function playPui(pitch, volume) {
+      function playPui(pitch, volume, kind) {
         if (!prefs.sound || !audioCtx) return;
         try {
           var ctx = audioCtx;
@@ -1360,14 +1629,23 @@
           noise.start(t);
           noise.stop(t + d + 0.01);
           /* 検証用ログ：歩行音は kind:"walk"・倍音5本・pitch・持続 dur を記録する
-             （掴み音のログは kind:"grab" でチャープごとに記録される） */
-          window.__puiLog.push({ at: Math.round(performance.now()), kind: "walk", freq: Math.round(600 * pitch), pitch: Math.round(pitch * 1000) / 1000, harmonics: 5, dur: d });
+             （掴み音のログは kind:"grab" でチャープごとに記録される。
+             予約成立音は kind:"queue" で記録する） */
+          window.__puiLog.push({ at: Math.round(performance.now()), kind: kind || "walk", freq: Math.round(600 * pitch), pitch: Math.round(pitch * 1000) / 1000, harmonics: 5, dur: d });
           if (window.__puiLog.length > 200) window.__puiLog.shift();
         } catch (e) { /* 発音に失敗してもゲームは止めない */ }
       }
       /* 歩いてる時：playPui を1回。pitch は発音ごとに 0.9 + Math.random() * 0.2 */
       function playWalkPui() {
         playPui(0.9 + Math.random() * 0.2, 0.4);
+      }
+      /* 予約が成立した瞬間：短い「ぷいっ」を1回だけ鳴らし、タップが
+         受け付けられたことを音でも伝える。合成は歩行音（playPui）を
+         流用し、pitch を少し高めにして歩行音と聞き分けられるように
+         する。音オフ（prefs.sound が false）のときは鳴らさない */
+      function playQueuePui() {
+        if (!prefs.sound || !audioCtx) return;
+        playPui(1.05 + Math.random() * 0.2, 0.4, "queue");
       }
       /* ===== クリア時のファンファーレ「ぷいぷい合唱」（playPuiCheer 移植：ユーザー提示コード） =====
          5匹のモルが少しずつずれて「ぷいぷい」と合唱する約1秒の歓声。
@@ -1831,6 +2109,10 @@
         animating: false,
         queuedSelect: -1,
         queuedDest: -1,
+        /* 移動アニメーション中の移動先レーン（到着時にそのレーンの
+           座り解除とタイマー初期化を行うため doMove が控える）。
+           到着＝ finishMove で消費され、-1 は「移動中でない」 */
+        pendingDest: -1,
         /* 完成が「確定」したレーン（添字→true）。完成マークと完成ジャンプは
            アニメーション完了後の確定描画でだけここへ記録してから出す。
            移動アニメーション中の盤面では記録しないので、進入スライドの
@@ -1912,7 +2194,7 @@
            重なっても全員の顔（頭側）は隠れない。左右どちらのレーンでも
            「sidx小＝奥」は共通なので、式はサイドに依らない */
         d.style.zIndex = String(30 - sidx);
-        /* 待機アニメ用の2層ラッパーで画像を包む（CSS の .idle-g／.idle-b 参照）。
+        /* 待機アニメ用のラッパーで画像を包む（CSS の .idle-g／.idle-b／.idle-j 参照）。
            レイアウト寸法は従来どおり .ham と img が決め、ラッパーはその間を
            そのまま伝えるだけなので、レーン高・スロット幅には影響しない。
            画像は .idle-b の内側で「座る」仕草用の2分割セグメント（.sit-wrap
@@ -1920,7 +2202,7 @@
            img と同じ表示矩形で描かれるため、静止表示・移動クローンの実測
            （先頭の img の矩形）は従来と一致する */
         var sideImg = hamImg("side", typeIdxOf(typeChar));
-        d.innerHTML = '<span class="idle-g"><span class="idle-b"><span class="sit-wrap"><span class="sit-seg sit-top">' + sideImg + '</span><span class="sit-seg sit-bot">' + sideImg + "</span></span></span></span>";
+        d.innerHTML = '<span class="idle-g"><span class="idle-b"><span class="idle-j"><span class="sit-wrap"><span class="sit-seg sit-top">' + sideImg + '</span><span class="sit-seg sit-bot">' + sideImg + "</span></span></span></span></span>";
         /* 左レーンのハムは右（通路）を向く：読み込み済み画像の反転表示だけ。
            【向きの保証】静止表示の反転はこの1か所だけで決める。入力は
            そのレーンが左レーンかどうか（＝通路の向き）だけであり、種類・
@@ -1964,6 +2246,15 @@
           badge.innerHTML = LOCK_SVG + "完成";
           el.appendChild(badge);
 
+          /* 移動中の予約マーカー（通路側で跳ねる矢印）。全レーンに常設し、
+             表示は .queued／.queued-dest クラスへの CSS 連動だけで行う：
+             予約の付け外しで盤面を作り直さない（updateQueuedVisuals 参照） */
+          var qArrow = document.createElement("span");
+          qArrow.className = "queue-arrow";
+          qArrow.setAttribute("aria-hidden", "true");
+          qArrow.innerHTML = '<span class="qa-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg></span>';
+          el.appendChild(qArrow);
+
           var row = document.createElement("div");
           row.className = "hamrow";
           if (s.length === 0) {
@@ -1985,6 +2276,12 @@
             var runGroup = null;
             items.forEach(function (it) {
               var hidden = (opts.hideTo === i && it.sidx >= s.length - (opts.hideCount || 0));
+              var hamEl = makeHam(it.ch, it.sidx, hidden, isLeft);
+              /* 座り状態は sitState レジストリから付け直す：他レーンの
+                 移動・選択などで盤面が作り直されても、そのレーン自身が
+                 選択（発レーン）／到着（着レーン）で解除されない限り
+                 座りは保たれる */
+              if (isSittingAt(i, it.sidx)) hamEl.classList.add("sitting");
               if (it.run) {
                 if (!runGroup) {
                   runGroup = document.createElement("span");
@@ -1994,10 +2291,10 @@
                   runGroup.style.width = "calc(var(--ham-pitch) * " + runLen + ")";
                   row.appendChild(runGroup);
                 }
-                runGroup.appendChild(makeHam(it.ch, it.sidx, hidden, isLeft));
+                runGroup.appendChild(hamEl);
               } else {
                 runGroup = null;
-                row.appendChild(makeHam(it.ch, it.sidx, hidden, isLeft));
+                row.appendChild(hamEl);
               }
             });
           }
@@ -2102,9 +2399,9 @@
          表現する（アニメーション自体は全員へ同時に当て、開始位置だけ
          を遅らせる）。
          変形は待機アニメの仕草と同じ .idle-g 層への WAAPI で行う。
-         呼吸（内層 .idle-b の CSS アニメ）と選択時のジタバタ（.ham 自身
+         選択時のジタバタ（.ham 自身
          の CSS アニメ）とは別レイヤーなので競合しない。
-         終了後は WAAPI が自動で外れ、通常の待機状態（呼吸・仕草）に戻る。
+         終了後は WAAPI が自動で外れ、通常の待機状態（仕草）に戻る。
          祝っている間は仕草・震えの対象から外す（pickIdleTarget 参照） */
       function applyLaneJump(li, force, elapsed) {
         var laneEl = laneEls[li];
@@ -2146,25 +2443,56 @@
         el.classList.add("shake");
       }
 
-      /* ===== 待機アニメーション（①呼吸＋②仕草。新規画像なし、既存 side
-         スプライトへの変形のみ。③居眠りは入れない） =====
-         ・①呼吸：静止モル全員が scaleY 1↔1.07 のゆっくりした呼吸を続ける。
-           位相は「レーン番号：スロット位置」ごとに idlePhase へ保持し、
-           再描画のたびにグローバル時計から現在の位相を逆算して delay を
-           入れ直すので、render で位相がリセットされて全員揃うことはない。
-           加えて、たまに1匹だけが rotate ±3°の素早い往復で一瞬震える。
-           振幅はすべて小さい画面でも見て取れる大きさに広げてある
-           （呼吸 1.07／首かしげ ±7°／クンクン 6px／のび scaleX 1.12／震え ±3°）。
-         ・②仕草：数秒〜十数秒に1回、ランダムな1匹だけが小さな仕草
-           （首かしげ／クンクン／のび）をして戻る。同時に動くのは
-           全体で1匹だけ（震えとも共通の idleBusy で排他する）。
+      /* ===== 待機アニメーション（仕草＋微ゆらぎ。新規画像なし、既存 side
+         スプライトへの変形のみ。居眠りは入れない） =====
+         ・呼吸は廃止済み：スマホサイズでは見えないため、.idle-b 層には
+           アニメーションを一切かけない（層自体は構造維持のため残す）。
+           prefs.idle.breathe は互換のため残るが無視される。
+           加えて、たまに1匹だけが rotate ±3.5°の素早い往復で一瞬震える。
+           振幅は首かしげ ±8°／のび scaleX 1.15／震え ±3.5°。
+         ・仕草：短い間隔でランダムなモルが小さな仕草（首かしげ／
+           のび）と瞬き震えを繰り返し、常時2〜3匹がバラバラに
+           小動きしている状態にする。同時実行は最大3匹まで（IDLE_MAX）、
+           同じモルへの重ね当ては idleBusyHams で防ぐ。仕草をしたモルの
+           隣（同じレーンで前後のモル）は少し遅れて小さなつられ仕草
+           （首かしげ6°のみ）をする連鎖も入れる（連鎖は1段だけ）。
+           クンクンは大きく目立つため廃止済み（抽選・連鎖のどちらにも出ない）。
+           仕草の時間配分は「短く動いて・止まる」キビキビ型（首かしげ
+           1200ms／のび 1250ms）。
+         ・微ゆらぎ：間欠型。静止モル全員に .idle-j 層の CSS アニメ
+           （周期 6〜8 秒）を常時当てるが、キーフレームの大半は
+           完全静止で、約0.9px のシフトが約0.09〜0.12秒でカクッと起きる
+           だけ（CSS の .idle-j コメント参照）。位相管理と
+           付け外し条件（移動中・クリアダイアログ表示中・選択中の塊・
+           座り中は対象外）は syncIdleBreathing が面倒を見る。
          ・②'座る：他の仕草とは独立に管理する。下1/3だけを40%に
            圧縮する別レイヤー（.sit-top／.sit-bot）の仕草で、座り込み
-           0.5秒→座ったまま 8〜15秒→立ち上がり 0.5秒。各モルが
-           バラバラのタイミングで座って・立つので、盤面の匹数に応じた
-           上限（2〜3匹）まで同時に座っている状態が自然に起きる。
-           座っているモルは他の仕草・震えの対象から外す。
-         ・干渉回避：選択中の塊（ジタバタ中）のモルには呼吸も仕草も当てない。
+           0.5秒→座ったまま保持→立ち上がり 0.5秒。保持時間は
+           「レーンごと」の無操作時間（そのレーンが最後にリセット
+           されてからの経過時間）で育つ：〜30秒＝保持
+           5〜10秒／30〜90秒＝保持10〜30秒／90秒〜＝保持30〜90秒。
+           発生もレーンごとに独立した座りタイマーで管理する：
+           問題開始直後と、そのレーンがリセットされてから
+           約10秒間はそのレーンでは座りが発生せず（猶予）、それ以降は
+           そのレーンの放置時間で間隔が短くなっていく（猶予明け〜
+           30秒＝約6〜9秒／30〜90秒＝約3.5〜5秒／90秒〜＝約1.8〜3秒
+           ごとに、そのレーンの対象モルからランダムに1匹が座る）。
+           同時座りの上限は置かない（レーンごと・全体とも無し）：
+           座れるかどうかは、そのレーンに座っていない対象モルが
+           いるかどうかだけで決まる。座り状態は sitState レジストリ
+           （"レーン:位置" -> 立ち上がり時刻）で保持し、render が
+           再描画のたびに反映するので、他レーンの移動や選択の再描画で
+           座りが落ちることはない。座りが解除されるタイミングは
+           レーンの役割で異なる：発レーン（移動元）は「選択された
+           時点」でそのレーン全員の座りを解除しタイマーも初期化する。
+           着レーン（移動先）はモルが「到着した時点」（移動アニメ
+           ーション完了時）に全員の座りを解除しタイマーも初期化する
+           （到着前は座りが残る）。それ以外では、新しい問題／
+           リスタート／「戻る」で盤面の並び自体が作り直されるとき
+           だけ全解除される。
+           座っているモルは他の仕草・震え・連鎖の対象から外し、
+           微ゆらぎも外す（座っている間は他のモーションを一切しない）。
+         ・干渉回避：選択中の塊（ジタバタ中）のモルには微ゆらぎも仕草も当てない。
            移動アニメーション中とクリアダイアログ表示中は全体を止め、
            終われば render／ダイアログを閉じる操作から再開する。
          ・iOS対策（デモで判明した3因を最初から避ける）：animation は
@@ -2173,8 +2501,66 @@
            animate() の完了待ちは Promise とタイマーの併用にし、
            スケジューラは1回例外が出ても次の回を予約し続ける。
          ・音・ルール・保存データ・他の演出には一切触れない */
-      var idlePhase = {};   // "レーン:スロット" -> { dur, off }（呼吸の周期と位相）
-      var idleBusy = false; // 仕草・震えの排他フラグ（同時に1匹だけ）
+      var idleJitterPhase = {}; // "レーン:スロット" -> { dur, off }（微ゆらぎの周期と位相）
+      /* ===== 無操作タイマー（座る仕草の「放置で育つ」仕様・レーン単位） =====
+         laneIdleAt[li] は「そのレーンが最後にリセットされた時刻」
+         （performance.now 基準）。リセットの契機はレーンの役割で
+         異なる：発レーンは選択された時点、着レーンは到着した時点、
+         新しい問題／リスタートでは全レーン。エントリが無いレーンは
+         laneIdleEpoch（全レーンリセット時刻）からの経過で数える。
+         段階はレーンごとに単調増加の3段：0＝〜30秒（初期値）／
+         1＝30〜90秒／2＝90秒〜。保持時間はそのレーンの段階だけで
+         決まり（同時座りの上限は段階にも紐づけない）、段階が
+         上がった／下がった瞬間に
+         すでに座っているモルの保持は変えない（座り始めに決めた
+         保持でそのまま座り続ける）。新しい問題の開始（newGame）・
+         リスタートでは全レーンをリセットする。リセット時には
+         そのレーンの座りタイマーも連動して予約し直し、猶予
+         （約10秒）から再開する（座りタイマー本体は下記の
+         「座りタイマー（レーンごとに独立）」節を参照） */
+      var laneIdleAt = [];
+      var laneIdleEpoch = performance.now();
+      function laneIdleElapsedSec(li) {
+        var t0 = (typeof laneIdleAt[li] === "number") ? laneIdleAt[li] : laneIdleEpoch;
+        return (performance.now() - t0) / 1000;
+      }
+      function resetLaneIdle(li) { laneIdleAt[li] = performance.now(); restartLaneSitTimer(li); }
+      function resetAllLaneIdle() { laneIdleAt = []; laneIdleEpoch = performance.now(); restartAllLaneSitTimers(); }
+      function laneSitStage(li) {
+        var e = laneIdleElapsedSec(li);
+        if (e >= 90) return 2;
+        if (e >= 30) return 1;
+        return 0;
+      }
+      /* 段階ごとの座り保持範囲（ミリ秒）：[最小, 最大]。座るたびに
+         そのレーンの段階の範囲からランダムに決める */
+      function laneSitHoldRange(li) {
+        var s = laneSitStage(li);
+        if (s >= 2) return [30000, 90000];
+        if (s === 1) return [10000, 30000];
+        return [5000, 10000];
+      }
+      /* レーンごとの同時座り上限は置かない（全体上限も無し）：
+         座れるかどうかは、そのレーンに座っていない対象モルが
+         いるかどうかだけで決まる。段階は保持時間だけに効く */
+      function boardTotalHams() {
+        var total = 0;
+        laneEls.forEach(function (laneEl) {
+          if (!laneEl) return;
+          total += laneEl.querySelectorAll(".ham:not(.ghost):not(.arrived-hidden)").length;
+        });
+        return total;
+      }
+      /* 仕草・震え・連鎖を実行中のモル（要素参照の配列）。同じモルへの
+         重ね当てを防ぎつつ、複数同時（最大 IDLE_MAX 匹）を許す。
+         再描画で作り直された古い要素への参照は、そのアニメーションの
+         完了コールバック（タイマー併用の idleWhenDone）で必ず外れる */
+      var idleBusyHams = [];
+      var IDLE_MAX = 3;       // 仕草・震えの同時実行の上限
+      var IDLE_CHAIN_MAX = 4; // 連鎖だけは上限+1まで許す（つられ反応を落としすぎないため）
+      function isIdleBusy(ham) { return idleBusyHams.indexOf(ham) !== -1; }
+      function markIdleBusy(ham) { if (ham && !isIdleBusy(ham)) idleBusyHams.push(ham); }
+      function unmarkIdleBusy(ham) { var ix = idleBusyHams.indexOf(ham); if (ix !== -1) idleBusyHams.splice(ix, 1); }
       function idleAllowed() {
         return !state.animating && !overlay.classList.contains("show");
       }
@@ -2188,21 +2574,46 @@
           Array.prototype.forEach.call(hams, function (ham) {
             var b = ham.querySelector(".idle-b");
             if (!b) return;
+            /* 呼吸は廃止済み：.idle-b にはアニメーションを一切かけない。
+               念のため残存クラス・インライン指定があっても毎回外す */
+            b.classList.remove("on");
+            b.style.animationDuration = "";
+            b.style.animationDelay = "";
+            var j = ham.querySelector(".idle-j");
             var sidx = ham.getAttribute("data-sidx");
             var inSelectedRun = selectedLane && ham.parentNode && ham.parentNode.classList.contains("run");
-            if (!allowed || inSelectedRun || sidx === null) { b.classList.remove("on"); return; }
-            var key = li + ":" + sidx;
-            var ph = idlePhase[key];
-            if (!ph) {
-              var dur = 2.6 + Math.random() * 1.4; // 周期 2.6〜4.0 秒
-              ph = idlePhase[key] = { dur: dur, off: Math.random() * dur };
+            /* スプライトの読み込みが終わっていないモルには待機アニメを
+               付けない（読み込み待ちの画像にアニメ層が乗ると、表示が
+               遅れて見える元になる）。読み込みが終わったら load イベント
+               から syncIdleBreathing を呼び直して付け直す */
+            var him = ham.querySelector("img");
+            var imgReady = !!(him && him.complete && him.naturalWidth > 0);
+            if (him && !imgReady && !him.__idleHook) {
+              him.__idleHook = true;
+              him.addEventListener("load", function () { syncIdleBreathing(); });
             }
-            // グローバル時計基準で「いま何位相目か」を逆算し、負の delay で
-            // その位相から開始させる（再描画しても呼吸が連続して見える）
-            var phase = (nowS + ph.off) % ph.dur;
-            b.style.animationDuration = ph.dur.toFixed(2) + "s";
-            b.style.animationDelay = (-phase).toFixed(2) + "s";
-            b.classList.add("on");
+            /* 座っているモルは他のモーションを一切しない：微ゆらぎも
+               付けない（仕草・震え・連鎖は idleTargetForHam 側で対象外） */
+            if (!allowed || inSelectedRun || sidx === null || !imgReady || ham.classList.contains("sitting")) { if (j) j.classList.remove("on"); return; }
+            var key = li + ":" + sidx;
+            /* 微ゆらぎ（間欠型）を付ける。
+               周期 6〜8 秒のうち大半はキーフレーム側の静止区間で、
+               カクッと動くのは周期の1.5%×2回だけ。シフト方向の
+               バリアント（v0〜v3）はレーン・スロット位置から決定的に
+               割り当て、再描画で方向が変わらないようにする */
+            if (j) {
+              var jph = idleJitterPhase[key];
+              if (!jph) {
+                var jdur = 6.0 + Math.random() * 2.0; // 周期 6〜8 秒
+                jph = idleJitterPhase[key] = { dur: jdur, off: Math.random() * jdur };
+              }
+              var jphase = (nowS + jph.off) % jph.dur;
+              j.style.animationDuration = jph.dur.toFixed(2) + "s";
+              j.style.animationDelay = (-jphase).toFixed(2) + "s";
+              /* 微ゆらぎの on/off（待機モーションパネル） */
+              if (prefs.idle.jitter) j.classList.add("on"); else j.classList.remove("on");
+              j.classList.add("v" + ((li * 3 + (parseInt(sidx, 10) || 0) * 7) % 4));
+            }
           });
         });
       }
@@ -2222,129 +2633,245 @@
         }
         setTimeout(done, (durMs || 0) + 150);
       }
-      /* 仕草・震えの対象候補：盤面に静止表示されているモルだけ。
-         選択中の塊・非表示（到着待ち／ゴースト）は除く */
+      /* 仕草・震えの対象として適格なモルかどうかを判定し、対象情報を
+         返す。盤面に静止表示されているモルだけが対象で、選択中の塊・
+         非表示（到着待ち／ゴースト）・座り中・仕草実行中は除く。
+         完成ジャンプ中のレーンも除く（同じ .idle-g 層で競合させない
+         ため）。ランダム選択（pickIdleTarget）と隣への連鎖反応
+         （scheduleIdleChain）で判定を共用する */
+      function idleTargetForHam(ham, li) {
+        if (!ham) return null;
+        if (ham.classList.contains("ghost") || ham.classList.contains("arrived-hidden")) return null;
+        /* スプライト未読込のモルは仕草の対象にしない（見えない仕草で
+           同時実行の枠を埋めないため。微ゆらぎ側の条件と揃える） */
+        var him = ham.querySelector("img");
+        if (!him || !him.complete || him.naturalWidth === 0) return null;
+        if (ham.classList.contains("sitting")) return null;
+        if (isIdleBusy(ham)) return null;
+        if (typeof celebrateStart[li] === "number" && performance.now() - celebrateStart[li] < jumpWindowMs(li)) return null;
+        var laneEl = laneEls[li];
+        if (!laneEl) return null;
+        if (laneEl.classList.contains("selected-lane") && ham.parentNode && ham.parentNode.classList.contains("run")) return null;
+        var g = ham.querySelector(".idle-g");
+        if (!g) return null;
+        var sidxAttr = ham.getAttribute("data-sidx");
+        return { g: g, ham: ham, facing: isLeftLane(li) ? 1 : -1, li: li, sidx: sidxAttr === null ? -1 : parseInt(sidxAttr, 10) };
+      }
       function pickIdleTarget() {
         var cands = [];
         laneEls.forEach(function (laneEl, li) {
           if (!laneEl) return;
-          /* 完成ジャンプ中のレーンは仕草・震えの対象にしない（同じ
-             .idle-g 層で競合させないため） */
-          if (typeof celebrateStart[li] === "number" && performance.now() - celebrateStart[li] < jumpWindowMs(li)) return;
-          var selectedLane = laneEl.classList.contains("selected-lane");
           var hams = laneEl.querySelectorAll(".ham");
           Array.prototype.forEach.call(hams, function (ham) {
-            if (ham.classList.contains("ghost") || ham.classList.contains("arrived-hidden")) return;
-            if (ham.classList.contains("sitting")) return;
-            if (selectedLane && ham.parentNode && ham.parentNode.classList.contains("run")) return;
-            var g = ham.querySelector(".idle-g");
-            if (g) cands.push({ g: g, ham: ham, facing: isLeftLane(li) ? 1 : -1 });
+            var t = idleTargetForHam(ham, li);
+            if (t) cands.push(t);
           });
         });
         if (!cands.length) return null;
         return cands[Math.floor(Math.random() * cands.length)];
       }
-      /* ①の瞬き震え：rotate ±3°の素早い往復で一瞬震える（耳ピクの代用） */
+      /* ①の瞬き震え：rotate ±3.5°の素早い往復で一瞬震える（耳ピクの代用）。
+         仕草全般の方針：振幅は少し戻しつつ、動き出しと戻りを短くして
+         前後に静止を置く「キビキビ」型にする（滑らかな往復はうねりに
+         見えるという実機の感想を受けた変更） */
       function doIdleTwitch() {
+        if (!prefs.idle.twitch) return; // 待機モーションパネルでオフの間は発火しない
+        if (idleBusyHams.length >= IDLE_MAX) return;
         var t = pickIdleTarget();
         if (!t) return;
-        idleBusy = true;
+        markIdleBusy(t.ham);
         var a = idleSafeAnimate(t.g, [
           { transform: "rotate(0deg)" },
-          { transform: "rotate(-3deg)", offset: 0.3 },
-          { transform: "rotate(3deg)", offset: 0.6 },
+          { transform: "rotate(-3.5deg)", offset: 0.3 },
+          { transform: "rotate(3.5deg)", offset: 0.6 },
           { transform: "rotate(0deg)" }
-        ], { duration: 280, easing: "ease-in-out" });
-        if (!a) { idleBusy = false; return; }
-        idleWhenDone(a, 280, function () { idleBusy = false; });
+        ], { duration: 240, easing: "linear" });
+        if (!a) { unmarkIdleBusy(t.ham); return; }
+        idleWhenDone(a, 240, function () { unmarkIdleBusy(t.ham); });
+        scheduleIdleChain(t);
       }
-      /* ②の仕草4種（座る以外は .idle-g への変形のみ） */
-      function idleGestureTilt(g) {
+      /* 仕草2種（座る以外は .idle-g への変形のみ）：首かしげ／のび。
+         クンクンは大きく目立つため廃止済みで、ここには含めない。
+         首かしげの角度は通常 8°、連鎖のつられ反応では 6°に弱める。
+         時間配分は「約0.2秒で傾く → 保持 → 約0.25秒で戻る → 静止」で、
+         全長は従来（1900ms）の約6割（1200ms）に詰める */
+      function idleGestureTilt(g, deg) {
+        var ang = (typeof deg === "number") ? deg : 8;
         var dir = Math.random() < 0.5 ? -1 : 1;
         return idleSafeAnimate(g, [
           { transform: "rotate(0deg)" },
-          { transform: "rotate(" + (7 * dir) + "deg)", offset: 0.35 },
-          { transform: "rotate(" + (7 * dir) + "deg)", offset: 0.65 },
+          { transform: "rotate(" + (ang * dir) + "deg)", offset: 0.16 },
+          { transform: "rotate(" + (ang * dir) + "deg)", offset: 0.58 },
+          { transform: "rotate(0deg)", offset: 0.8 },
           { transform: "rotate(0deg)" }
-        ], { duration: 1900, easing: "ease-in-out" });
-      }
-      function idleGestureSniff(t) {
-        var d = 6 * t.facing; // 鼻の向き（通路側）へ 6px
-        return idleSafeAnimate(t.g, [
-          { transform: "translateX(0px)" },
-          { transform: "translateX(" + d + "px)", offset: 0.18 },
-          { transform: "translateX(0px)", offset: 0.36 },
-          { transform: "translateX(" + d + "px)", offset: 0.54 },
-          { transform: "translateX(0px)", offset: 0.72 },
-          { transform: "translateX(" + d + "px)", offset: 0.88 },
-          { transform: "translateX(0px)" }
-        ], { duration: 950, easing: "ease-in-out" });
+        ], { duration: 1200, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" });
       }
       function idleGestureStretch(g) {
         return idleSafeAnimate(g, [
           { transform: "scaleX(1)" },
-          { transform: "scaleX(1.12)", offset: 0.45 },
-          { transform: "scaleX(1.12)", offset: 0.6 },
+          { transform: "scaleX(1.15)", offset: 0.2 },
+          { transform: "scaleX(1.15)", offset: 0.56 },
+          { transform: "scaleX(1)", offset: 0.78 },
           { transform: "scaleX(1)" }
-        ], { duration: 1700, easing: "ease-in-out" });
+        ], { duration: 1250, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" });
       }
-      /* ②'仕草「座る」（圧縮率40%固定。方式は CSS の .sit-top／.sit-bot
-         のコメントと単体デモ参照）。座り込み 0.5秒 → 座ったまま 8〜15秒
-         （その間も呼吸は .idle-b 側で続いて小さく揺れる）→ 立ち上がり
-         0.5秒。変形はセグメント層だけなので、呼吸・他の仕草・選択時の
-         ジタバタとは競合しない。他の仕草とは独立に管理し、idleBusy は
-         使わない：各モルがバラバラに座って・立つことで、同時に何匹か
-         座っている状態が起きる。座っている最中にそのモルを含む再描画
-         （レーン選択・移動開始・予約移動の適用はいずれも render を経る）
-         が起きれば要素ごと作り直されて通常姿勢に戻るので、移動アニメの
-         実測に座り姿勢が混ざることはない。立ち上がりのタイマーが残って
-         いても、作り直し後の新しい要素には触れない（参照は旧要素のまま）。
-         戻り値：座り始めから立ち終わりまでの総時間（ミリ秒） */
-      function idleGestureSit(t) {
-        if (!t.ham) return 0;
-        var ham = t.ham;
-        var hold = 15000 + Math.random() * 15000; // 座っている時間 15〜30秒（長め）
-        ham.classList.add("sitting");
-        setTimeout(function () { ham.classList.remove("sitting"); }, 500 + hold);
-        return 500 + hold + 500;
+      /* ===== 座り状態のレジストリ（レーン単位管理の中核） =====
+         sitState は "レーン:位置(sidx)" -> { until, timer } の対応表。
+         座りは DOM のクラスだけでは保持しない：render が盤面を
+         作り直すたびに、この表を見て該当モルへ .sitting を付け直す
+         ため、他レーンの移動・選択などの再描画では座りが落ちない。
+         解除は releaseLaneSitting（発レーンは選択されたとき／
+         着レーンは到着したとき）と releaseAllSitting（新しい問題／
+         リスタート／「戻る」で並び自体が作り直されるとき）だけが行う */
+      var sitState = {};
+      function sitKey(li, sidx) { return li + ":" + sidx; }
+      function isSittingAt(li, sidx) {
+        var e = sitState[sitKey(li, sidx)];
+        return !!e && e.until > performance.now();
       }
-      /* 現在座っている匹数（盤面に表示されている .sitting の数） */
-      function countSitting() {
-        var n = 0;
-        laneEls.forEach(function (laneEl) {
-          if (!laneEl) return;
-          n += laneEl.querySelectorAll(".ham.sitting").length;
+      function clearSitEntry(key) {
+        var e = sitState[key];
+        if (e) { clearTimeout(e.timer); delete sitState[key]; }
+      }
+      /* そのレーンの座りを全て解除する：レジストリとタイマーを消し、
+         現在表示中の要素からもその場でクラスを外して立たせる */
+      function releaseLaneSitting(li) {
+        Object.keys(sitState).forEach(function (k) {
+          if (parseInt(k.split(":")[0], 10) === li) clearSitEntry(k);
+        });
+        var laneEl = laneEls[li];
+        if (laneEl) Array.prototype.forEach.call(laneEl.querySelectorAll(".ham.sitting"), function (h) { h.classList.remove("sitting"); });
+      }
+      function releaseAllSitting() {
+        Object.keys(sitState).forEach(clearSitEntry);
+      }
+      /* 現在座っている匹数（レジストリ基準。期限切れの残骸は数えない） */
+      function countSittingIn(li) {
+        var n = 0, now = performance.now();
+        Object.keys(sitState).forEach(function (k) {
+          if (li !== null && parseInt(k.split(":")[0], 10) !== li) return;
+          if (sitState[k].until > now) n++;
         });
         return n;
       }
-      /* 同時座りの上限：盤面の静止モル総数に応じて 2〜3匹 */
-      function sitCap() {
-        var total = 0;
-        laneEls.forEach(function (laneEl) {
-          if (!laneEl) return;
-          total += laneEl.querySelectorAll(".ham:not(.ghost):not(.arrived-hidden)").length;
+      function countSitting() { return countSittingIn(null); }
+      function countLaneSitting(li) { return countSittingIn(li); }
+      /* 仕草「座る」（圧縮率40%固定。方式は CSS の .sit-top／.sit-bot
+         のコメントと単体デモ参照）。座り込み 0.5秒 → 座ったまま保持
+         （そのレーンの無操作段階で育つ：初期5〜10秒／30〜90秒放置で
+         10〜30秒／90秒〜放置で30〜90秒）→ 立ち上がり 0.5秒。
+         変形はセグメント層だけなので、他の仕草・選択時のジタバタとは
+         競合しない。他の仕草とは独立に管理し、idleBusyHams は
+         使わない：各モルがバラバラに座って・立つことで、同時に何匹か
+         座っている状態が起きる。座りは sitState レジストリに記録され、
+         再描画（他レーンの移動・選択など）では render が付け直すので
+         座り姿勢が保たれる。立ち上がりはタイマーがレジストリを消し、
+         その時点の表示要素からクラスを外す（途中で要素が作り直されて
+         いても、新しい要素側に正しく効く）。
+         戻り値：座り始めから立ち終わりまでの総時間（ミリ秒） */
+      function idleGestureSit(t) {
+        if (!t.ham || typeof t.sidx !== "number" || t.sidx < 0) return 0;
+        var ham = t.ham;
+        var range = laneSitHoldRange(t.li);
+        var hold = range[0] + Math.random() * (range[1] - range[0]); // 保持は座り始めの段階で決める（途中では変えない）
+        var key = sitKey(t.li, t.sidx);
+        clearSitEntry(key); // 同じ位置の古い座りが残っていたらタイマーごと捨てる
+        var entry = { until: performance.now() + 500 + hold, timer: 0 };
+        entry.timer = setTimeout(function () {
+          if (sitState[key] !== entry) return; // 解除・座り直し済みなら何もしない
+          delete sitState[key];
+          var laneEl = laneEls[t.li];
+          if (laneEl) {
+            var cur = laneEl.querySelector('.ham[data-sidx="' + t.sidx + '"]');
+            if (cur) cur.classList.remove("sitting");
+          }
+          syncIdleBreathing();
+        }, 500 + hold);
+        sitState[key] = entry;
+        ham.classList.add("sitting");
+        /* 座り始めたら微ゆらぎもその場で止める（syncIdleBreathing の
+           付け外し条件にも座り中は含まれるが、次に呼ばれるまで待たず
+           ここで即座に外す）。立ち上がったら syncIdleBreathing で
+           通常どおり付け直す */
+        var j = ham.querySelector(".idle-j");
+        if (j) j.classList.remove("on");
+        return 500 + hold + 500;
+      }
+      /* 指定レーンの中から座れるモルを1匹選んで座らせる（上限は無し：
+         座っていない対象モルがいるかどうかだけを見る）。レーンごとの
+         座りタイマーの発火先で、検証用プローブからも使う */
+      function doIdleSitInLane(li) {
+        if (!idleAllowed()) return;
+        var laneEl = laneEls[li];
+        if (!laneEl) return;
+        var cands = [];
+        Array.prototype.forEach.call(laneEl.querySelectorAll(".ham"), function (ham) {
+          var t = idleTargetForHam(ham, li);
+          if (t) cands.push(t);
         });
-        if (total <= 1) return total;
-        return total >= 16 ? 3 : 2;
+        if (!cands.length) return;
+        idleGestureSit(cands[Math.floor(Math.random() * cands.length)]);
       }
       function doIdleSit() {
         if (!idleAllowed()) return;
-        if (countSitting() >= sitCap()) return;
-        var t = pickIdleTarget();
-        if (!t) return;
-        idleGestureSit(t);
+        /* 上限は無し：座っていない対象モルがいるレーンはすべて候補 */
+        var cands = [];
+        laneEls.forEach(function (laneEl, li) {
+          if (!laneEl) return;
+          Array.prototype.forEach.call(laneEl.querySelectorAll(".ham"), function (ham) {
+            var t = idleTargetForHam(ham, li);
+            if (t) cands.push(t);
+          });
+        });
+        if (!cands.length) return;
+        idleGestureSit(cands[Math.floor(Math.random() * cands.length)]);
       }
       function doIdleGesture() {
+        if (!prefs.idle.gesture) return; // 待機モーションパネルでオフの間は発火しない
+        if (idleBusyHams.length >= IDLE_MAX) return;
         var t = pickIdleTarget();
         if (!t) return;
-        idleBusy = true;
-        var kind = Math.floor(Math.random() * 3);
+        markIdleBusy(t.ham);
+        var kind = Math.floor(Math.random() * 2);
         var a = null, dur = 0;
-        if (kind === 0) { a = idleGestureTilt(t.g); dur = 1900; }
-        else if (kind === 1) { a = idleGestureSniff(t); dur = 950; }
-        else { a = idleGestureStretch(t.g); dur = 1700; }
-        if (!a) { idleBusy = false; return; }
-        idleWhenDone(a, dur, function () { idleBusy = false; });
+        if (kind === 0) { a = idleGestureTilt(t.g); dur = 1200; }
+        else { a = idleGestureStretch(t.g); dur = 1250; }
+        if (!a) { unmarkIdleBusy(t.ham); return; }
+        idleWhenDone(a, dur, function () { unmarkIdleBusy(t.ham); });
+        scheduleIdleChain(t);
+      }
+      /* 隣同士の連鎖反応：仕草をしたモルの隣（同じレーンで sidx が
+         ±1 のモル）が 0.3〜0.7 秒遅れて小さなつられ仕草（首かしげ6°
+         のみ）をする。毎回は起こさず（約65%）、連鎖は1段だけ
+         （連鎖先からは連鎖しない）。発火時点で対象が仕草中・座り中・
+         選択中などになっていたら idleTargetForHam の判定で静かに
+         見送る。対象モルは発火時点の盤面から引き直すので、途中で
+         再描画があっても作り直し後の要素には触れない */
+      function scheduleIdleChain(t) {
+        if (!prefs.idle.chain) return; // 待機モーションパネルでオフの間は連鎖しない
+        if (!t || typeof t.li !== "number" || typeof t.sidx !== "number" || t.sidx < 0) return;
+        if (Math.random() < 0.35) return;
+        var li = t.li, sidx = t.sidx;
+        setTimeout(function () {
+          try {
+            if (!idleAllowed()) return;
+            if (!prefs.idle.chain) return; // 発火までの間にオフにされたら見送る
+            if (idleBusyHams.length >= IDLE_CHAIN_MAX) return;
+            var laneEl = laneEls[li];
+            if (!laneEl) return;
+            var order = Math.random() < 0.5 ? [sidx - 1, sidx + 1] : [sidx + 1, sidx - 1];
+            var nt = null;
+            for (var k = 0; k < order.length && !nt; k++) {
+              nt = idleTargetForHam(laneEl.querySelector('.ham[data-sidx="' + order[k] + '"]'), li);
+            }
+            if (!nt) return;
+            markIdleBusy(nt.ham);
+            var a = idleGestureTilt(nt.g, 6);
+            var dur = 1200;
+            if (!a) { unmarkIdleBusy(nt.ham); return; }
+            idleWhenDone(a, dur, function () { unmarkIdleBusy(nt.ham); });
+          } catch (e) { /* 連鎖1回の失敗で待機アニメ全体は止めない */ }
+        }, 300 + Math.random() * 400);
       }
       /* 例外耐性スケジューラ：1回のコールバック例外で全体が死なないよう、
          必ず次の回を予約してから処理する形にする（デモと同じ方式） */
@@ -2357,22 +2884,169 @@
         }
         loop();
       }
-      idleEvery(3500, 8000, function () {
-        if (idleAllowed() && !idleBusy) doIdleTwitch();
+      /* 仕草・震えの間隔は「感じられる」側へ少し戻し、常時2〜3匹が
+         バラバラに動いている状態を保つ（同時実行の上限は doIdle* 側の
+         IDLE_MAX で管理し、上限中はその回を見送る）。個々の仕草自体が
+         短くキビキビしたので、頻度を上げてもうねりにはならない */
+      idleEvery(1000, 2200, function () {
+        if (idleAllowed()) doIdleTwitch();
       });
-      idleEvery(4000, 12000, function () {
-        if (idleAllowed() && !idleBusy) doIdleGesture();
+      idleEvery(1200, 2600, function () {
+        if (idleAllowed()) doIdleGesture();
       });
-      /* 座る専用スケジューラ：保持 8〜15秒に対して 2.8〜5.5秒間隔で
-         次の1匹が座り始めるので、上限までは自然に重なっていく */
-      idleEvery(2800, 5500, function () {
-        if (idleAllowed()) doIdleSit();
+      /* ===== 座りタイマー（レーンごとに独立） =====
+         各レーンが自分の座りタイマー（setTimeout の連鎖）を持ち、
+         発火したらそのレーンの対象モルからランダムに1匹が座る
+         （doIdleSitInLane）。間隔は予約のたびに、その時点のその
+         レーンの放置時間（段階）から引き直すので、放置が長い
+         レーンほど頻繁に座る（単調減少）：
+         ・猶予：リセット（問題開始／発レーンは選択された時点／
+           着レーンは到着した時点）から約10秒間はそのレーンでは
+           座りが発生しない。
+           タイマーは「猶予の残り＋段階0の間隔」で予約されるため、
+           最初の座りはリセットから約16〜19秒後になる
+         ・段階0（猶予明け〜30秒）：約6〜9秒間隔
+         ・段階1（30〜90秒）：約3.5〜5秒間隔
+         ・段階2（90秒〜）：約1.8〜3秒間隔
+         リセットは resetLaneIdle／resetAllLaneIdle から連動して
+         かかる（発レーンは選択時／着レーンは到着時／全レーン）。予約範囲は
+         全難易度・両モードのレーン数をカバーする固定上限までで、
+         盤面に無いレーン番号のタイマーは発火時に自分で止まる */
+      var SIT_GRACE_MS = 10000;
+      var SIT_MAX_LANES = 24;
+      var laneSitTimerId = [];
+      var laneSitNextAt = [];
+      /* そのレーンの現在の段階での座り発生間隔（ミリ秒）：[最小, 最大] */
+      function laneSitIntervalRange(li) {
+        var s = laneSitStage(li);
+        if (s >= 2) return [1800, 3000];
+        if (s === 1) return [3500, 5000];
+        return [6000, 9000];
+      }
+      function scheduleLaneSit(li) {
+        if (laneSitTimerId[li]) { clearTimeout(laneSitTimerId[li]); laneSitTimerId[li] = 0; }
+        var range = laneSitIntervalRange(li);
+        var delay = range[0] + Math.random() * (range[1] - range[0]);
+        var elapsedMs = laneIdleElapsedSec(li) * 1000;
+        if (elapsedMs < SIT_GRACE_MS) delay += SIT_GRACE_MS - elapsedMs; // 猶予の残りを足してから間隔を数える
+        laneSitNextAt[li] = performance.now() + delay;
+        laneSitTimerId[li] = setTimeout(function () { laneSitTick(li); }, delay);
+      }
+      function laneSitTick(li) {
+        laneSitTimerId[li] = 0;
+        laneSitNextAt[li] = 0;
+        try {
+          if (idleAllowed()) doIdleSitInLane(li);
+        } catch (e) { /* 1レーンの失敗で座り全体は止めない */ }
+        /* 盤面に存在するレーンだけが次の回を予約する（難易度変更で
+           レーンが減った場合、余ったタイマーはここで自然に止まる） */
+        if (li < state.cages.length) scheduleLaneSit(li);
+      }
+      function restartLaneSitTimer(li) { scheduleLaneSit(li); }
+      function restartAllLaneSitTimers() {
+        for (var li = 0; li < SIT_MAX_LANES; li++) scheduleLaneSit(li);
+      }
+
+      /* ===== 待機モーション on/off パネル（座るは対象外で常に有効） =====
+         設定は prefs.idle に保存し、デフォルトは全てON（従来の見た目）。
+         切り替えは盤面を見ながら即時反映する：
+         ・微ゆらぎ：syncIdleBreathing の付け外しで CSS アニメが
+           その場で止まり、オンに戻せば再開する
+         ・瞬き震え／仕草／連鎖：各発火側の判定で止め、オフにした瞬間に
+           実行中の WAAPI（.idle-g 層）も打ち切る。完成ジャンプ中の
+           レーンは同じ層を使うため打ち切り対象から除く */
+      window.__idlePrefs = prefs.idle; // 検証用：現在の on/off 状態
+      /* 検証用：座りの「放置で育つ」状態をレーン単位で外から読む／
+         早送りする。setLaneElapsedSec(li, sec) でそのレーンだけの
+         無操作経過を擬似的に進め（座りタイマーもその経過に合わせて
+         予約し直す）、laneStage・laneHoldRange・laneSitting の変化と、
+         resetLane（＝そのレーンの移動相当）での初期値復帰、他レーンの
+         移動で座りが解除されないことをプローブから確認できるように
+         する。座りタイマーの検証用に laneSitIntervalRange（現在の
+         段階の発生間隔）と laneSitNextIn（次回発火までの残りミリ秒、
+         未予約なら null）も公開する。同時座りの上限は無いので、
+         laneCap／globalCap は常に Infinity を返す（互換のため残す）。
+         引数なし版（stage 等）は互換のためレーン0を対象にする */
+      window.__idleSit = {
+        laneElapsedSec: function (li) { return laneIdleElapsedSec(li); },
+        laneStage: function (li) { return laneSitStage(li); },
+        laneHoldRange: function (li) { return laneSitHoldRange(li); },
+        laneCap: function (li) { return Infinity; },
+        laneSitting: function (li) { return countLaneSitting(li); },
+        globalCap: function () { return Infinity; },
+        total: function () { return boardTotalHams(); },
+        sitting: function () { return countSitting(); },
+        sittingLanes: function () {
+          var out = {};
+          state.cages.forEach(function (_, li) { out[li] = countLaneSitting(li); });
+          return out;
+        },
+        laneSitIntervalRange: function (li) { return laneSitIntervalRange(li); },
+        laneSitNextIn: function (li) {
+          var t = laneSitNextAt[li];
+          return (typeof t === "number" && t > 0) ? Math.max(0, Math.round(t - performance.now())) : null;
+        },
+        graceMs: function () { return SIT_GRACE_MS; },
+        setLaneElapsedSec: function (li, sec) { laneIdleAt[li] = performance.now() - Math.max(0, sec) * 1000; scheduleLaneSit(li); },
+        setElapsedSec: function (sec) {
+          var t0 = performance.now() - Math.max(0, sec) * 1000;
+          state.cages.forEach(function (_, li) { laneIdleAt[li] = t0; scheduleLaneSit(li); });
+        },
+        resetLane: function (li) { resetLaneIdle(li); },
+        reset: function () { resetAllLaneIdle(); },
+        releaseLane: function (li) { releaseLaneSitting(li); },
+        trySit: function () { doIdleSit(); return countSitting(); },
+        trySitInLane: function (li) { doIdleSitInLane(li); return countLaneSitting(li); },
+        /* 互換（レーン0対象） */
+        elapsedSec: function () { return laneIdleElapsedSec(0); },
+        stage: function () { return laneSitStage(0); },
+        holdRange: function () { return laneSitHoldRange(0); },
+        cap: function () { return Infinity; }
+      };
+      var idlePanel = document.getElementById("idlePanel");
+      var idleBtn = document.getElementById("idleBtn");
+      function refreshIdlePanel() {
+        Array.prototype.forEach.call(idlePanel.querySelectorAll(".idle-toggle"), function (btn) {
+          var key = btn.getAttribute("data-idle");
+          btn.setAttribute("aria-pressed", prefs.idle[key] ? "true" : "false");
+        });
+      }
+      function cancelRunningIdleGestures() {
+        laneEls.forEach(function (laneEl, li) {
+          if (!laneEl) return;
+          if (typeof celebrateStart[li] === "number" && performance.now() - celebrateStart[li] < jumpWindowMs(li)) return;
+          Array.prototype.forEach.call(laneEl.querySelectorAll(".ham .idle-g"), function (g) {
+            try { g.getAnimations().forEach(function (a) { a.cancel(); }); } catch (e) { /* 止められない環境では自然終了に任せる */ }
+          });
+        });
+        idleBusyHams.length = 0;
+      }
+      function onIdleToggle(key) {
+        prefs.idle[key] = !prefs.idle[key];
+        savePrefs();
+        refreshIdlePanel();
+        if ((key === "twitch" || key === "gesture" || key === "chain") && !prefs.idle[key]) cancelRunningIdleGestures();
+        syncIdleBreathing();
+      }
+      Array.prototype.forEach.call(idlePanel.querySelectorAll(".idle-toggle"), function (btn) {
+        btn.addEventListener("click", function () { onIdleToggle(btn.getAttribute("data-idle")); });
       });
+      idleBtn.addEventListener("click", function () {
+        var open = idlePanel.hidden;
+        idlePanel.hidden = !open;
+        idleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      refreshIdlePanel();
 
       /* ===== 移動中の先行入力（予約キュー） =====
          移動中は盤面を再描画しない（安定化の原則）。タップは予約として
          記録だけし、見た目は該当レーン要素へのクラス付け替えだけで示す。
-         予約の適用は cleanup 後の finishMove から一度だけ行う。 */
+         予約の適用は cleanup 後の finishMove から一度だけ行う。
+         予約が入った瞬間のフィードバック（アニメーション終了を待たず
+         タップ直後に出す）：ハイライトの脈動＋通路側の跳ねる矢印＋
+         予約レーン先頭グループのざわつき（いずれもクラス連動の CSS）
+         ＋短い「ぷいっ」（playQueuePui）。予約の取り消しタップでは
+         音は鳴らさない */
       function clearQueue() {
         state.queuedSelect = -1;
         state.queuedDest = -1;
@@ -2385,14 +3059,17 @@
         });
       }
       function queueTapDuringAnim(i) {
+        var established = false; // このタップで予約が新たに入った／更新されたか
         if (state.queuedSelect === -1) {
           state.queuedSelect = i;
+          established = true;
         } else if (state.queuedDest === -1) {
           if (i === state.queuedSelect) {
             // 予約済みレーンの再タップで予約選択を取り消す
             state.queuedSelect = -1;
           } else {
             state.queuedDest = i;
+            established = true;
           }
         } else {
           if (i === state.queuedDest) {
@@ -2402,9 +3079,13 @@
           } else {
             // 宛先は最後のタップに更新する
             state.queuedDest = i;
+            established = true;
           }
         }
         updateQueuedVisuals();
+        /* 予約が成立した瞬間に短い「ぷいっ」で受け付けを伝える
+           （取り消しのタップでは鳴らさない） */
+        if (established) playQueuePui();
       }
       /* cleanup 後に一度だけ呼ばれる。盤面は確定済み（render 済み）前提。
          qs/qd は finishMove が render 前に取り出して渡す（render 前に
@@ -2416,6 +3097,10 @@
         if (state.cages[qs].length === 0) return; // 先頭グループがない予約は破棄
         if (isCompleteCage(state.cages[qs])) return;
         playGrabPui(); // ここから先は全経路で予約選択が「掴む」として成立する
+        /* 予約選択も通常の選択と同じ：発レーンは選択が成立した時点で
+           座りを全員解除し、放置タイマーも初期化する */
+        releaseLaneSitting(qs);
+        resetLaneIdle(qs);
         if (qd === -1 || qd === qs) {
           state.selected = qs;
           render();
@@ -2448,6 +3133,10 @@
           if (state.cages[i].length === 0) return;
           if (isCompleteCage(state.cages[i])) return;
           state.selected = i;
+          /* 発レーンは「選択された時点」で座りを全員解除し、放置
+             タイマーも初期化する（移動の実行を待たない） */
+          releaseLaneSitting(i);
+          resetLaneIdle(i);
           playGrabPui(); // 掴んだ（持ち上げた）瞬間にきゅい
           render();
           return;
@@ -2469,6 +3158,15 @@
 
       /* ===== 移動（左端の通路を通るアニメーション付き） ===== */
       function doMove(from, to, count) {
+        /* 座りのレーン単位管理：発レーン（起点）は選択された時点で
+           すでに座り解除＋タイマー初期化済み（onLaneTap／
+           applyQueuedAfterMove 参照）なので、ここでは触らない。
+           着レーン（終点）は「到着した時点」で解除＋初期化するため、
+           ここでは移動先を控えるだけにし、実際の処理は移動
+           アニメーション完了時の finishMove が行う。移動中は着レーンの
+           座りがそのまま残る。他レーンの座り・段階・保持には一切
+           触れない */
+        state.pendingDest = to;
         // アニメーション開始位置：移動元の塊のうち通路側（左端）から count 匹分の実要素
         var srcLane = laneEls[from];
         var startRects = [];
@@ -2514,6 +3212,12 @@
       var animSeq = 0;      // 実行中アニメーションの世代（古い復帰処理の干渉防止）
       var liveClones = [];  // 画面にいる移動クローン全部（強制終了時の掃除用）
       function buildClone(t) {
+        /* 移動に使う3方向はここでも読み込み＋デコードを開始しておく
+           （遅延先読みがまだ届いていない種類でも、向き切替までに
+           間に合うよう保険をかける） */
+        ensureHamImage(t, "side", true);
+        ensureHamImage(t, "front", true);
+        ensureHamImage(t, "back", true);
         var cl = document.createElement("div");
         cl.className = "anim-ham";
         // sideB は奥向き：side と同じ先読み済み画像を左右反転して表示するだけ
@@ -2579,6 +3283,7 @@
         liveClones.forEach(function (cl) { if (cl.parentNode) cl.parentNode.removeChild(cl); });
         liveClones = [];
         state.animating = false;
+        state.pendingDest = -1; // 打ち切られた移動の到着処理は持ち越さない
         clearQueue();
       }
 
@@ -2983,6 +3688,14 @@
         var qs = state.queuedSelect;
         var qd = state.queuedDest;
         clearQueue();
+        /* 着レーンは「到着した時点」（＝この移動完了時）で座りを全員
+           解除し、放置タイマーも初期化する。render の前に行うことで、
+           到着直後の描画に座り姿勢が残らない */
+        if (typeof state.pendingDest === "number" && state.pendingDest >= 0) {
+          releaseLaneSitting(state.pendingDest);
+          resetLaneIdle(state.pendingDest);
+          state.pendingDest = -1;
+        }
         render();
         if (checkWon()) { onWin(); return; }
         // 予約の適用は cleanup 後にここで一度だけ（cleanup は冪等で finishMove は1回だけ呼ばれる経路を維持）
@@ -3036,7 +3749,11 @@
         document.querySelectorAll(".mode-switch button").forEach(function (b) {
           b.setAttribute("aria-pressed", b.getAttribute("data-mode") === state.mode ? "true" : "false");
         });
+        resetAllLaneIdle(); // 新しい問題の開始は全レーンの無操作タイマーをリセット
+        releaseAllSitting(); // 並びが作り直されるので座り状態も全て解除する
         state.cages = generateCages(diffKey);
+        /* この問題で使う種類のスプライトを最優先で読み込む（残りは遅延先読み） */
+        prioritizePuzzleSprites(state.cages);
         state.initial = state.cages.slice();
         state.selected = -1;
         state.history = [];
@@ -3062,6 +3779,7 @@
       undoBtn.addEventListener("click", function () {
         if (state.history.length === 0 || state.won || state.animating) return;
         clearQueue();
+        releaseAllSitting(); // 「戻る」で並びが変わるため、位置基準の座り状態は持ち越さない（レーンタイマーは移動ではないので触らない）
         state.cages = state.history.pop();
         state.moves--;
         state.selected = -1;
@@ -3093,6 +3811,8 @@
       document.getElementById("restartBtn").addEventListener("click", function () {
         if (state.animating) return;
         clearQueue();
+        resetAllLaneIdle(); // リスタート（初期配置への戻し）は全レーンの無操作タイマーをリセット
+        releaseAllSitting(); // 並びが初期配置に戻るので座り状態も全て解除する
         state.cages = state.initial.slice();
         state.selected = -1;
         state.history = [];
